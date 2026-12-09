@@ -85,7 +85,6 @@ button:disabled {
     margin-bottom: 12px;
 }
 
-/* Eight tabs */
 .tab {
     position: absolute;
     top: 151px;
@@ -119,6 +118,54 @@ button:disabled {
     height: 180px;
     flex-direction: column;
     line-height: 1.35;
+}
+
+#checkbox {
+    left: 19px;
+    top: 245px;
+    width: 889px;
+    height: 45px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 3;
+}
+
+.round-step {
+    min-width: 125px;
+    height: 40px;
+    padding: 0 12px;
+    border: 2px solid #970c14;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 19px;
+    color: #970c14;
+    background: #fff8e5;
+    transition: all .2s ease;
+}
+
+.round-step.completed {
+    background: #970c14;
+    color: #ffdf8a;
+}
+
+.round-step.active {
+    background: #ffdf8a;
+    color: #970c14;
+    border: 4px solid #970c14;
+    font-weight: 900;
+}
+
+.round-step.pending {
+    opacity: .45;
+}
+
+.round-step .round-icon {
+    font-size: 19px;
 }
 
 #reel {
@@ -155,7 +202,6 @@ button:disabled {
     cursor: default;
 }
 
-/* Next Spin button */
 #nextSpin {
     display: none;
     font-size: 28px;
@@ -165,7 +211,6 @@ button:disabled {
     text-align: center;
 }
 
-/* Reset current prize button */
 #clear {
     right: 50px;
     top: 318px;
@@ -259,6 +304,20 @@ button:disabled {
     text-align: center;
 }
 
+#prize289Label {
+    left: 19px;
+    top: 400px;
+    width: 889px;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 40px;
+    line-height: 1.25;
+    display: none;
+    z-index: 3;
+    color: #970c14;
+    white-space: nowrap;
+}
+
 #msg {
     display: none;
     position: absolute;
@@ -289,7 +348,6 @@ button:disabled {
     </div>
 
     <div id="tabs"></div>
-
     <div class="a" id="panel"></div>
 
     <div class="a" id="home">
@@ -298,8 +356,9 @@ button:disabled {
     </div>
 
     <div id="page">
+        <div class="a" id="checkbox"></div>
         <div class="a" id="title"></div>
-
+        <div class="a" id="prize289Label"></div>
         <div class="a red" id="reel">FS27-0000</div>
 
         <button
@@ -392,25 +451,31 @@ const BOOK_SLOTS = [
 const PRIZE_289_SLOTS = [
     490, 598, 706, 814, 922
 ].flatMap(
-    y => row([89, 385, 681, 977, 1273, 1569], y, 277, 95, 65)
+    y => row(
+        [35, 220, 405, 590, 775, 960, 1145, 1330, 1515, 1700],
+        y,
+        170,
+        95,
+        55
+    )
 );
 
 const T = [
     {
-        id: 'BOOK',
-        tab: 'សៀវភៅហុងស៊ុយ',
-        title: 'សៀវភៅហុងស៊ុយ 30 ក្បាល',
-        size: 76,
-        slots: BOOK_SLOTS
-    },
-    {
         id: 'PRIZE_289',
-        tab: '២៨៩ វង្វាន់',
-        title: '២៨៩ វង្វាន់',
+        tab: 'កូនសោរលាភសំណាង',
+        title: 'កូនសោរលាភសំណាង 289',
         size: 76,
         slots: PRIZE_289_SLOTS,
         totalWinners: 289,
-        batchSize: 30
+        batches: [50, 50, 50, 50, 50, 39]
+    },
+    {
+        id: 'BOOK',
+        tab: 'សៀវភៅហុងស៊ុយ',
+        title: 'សៀវភៅហុងស៊ុយ 30',
+        size: 76,
+        slots: BOOK_SLOTS
     },
     {
         id: 'APP',
@@ -478,10 +543,6 @@ const T = [
     }
 ];
 
-/* =========================================================
-   TAB POSITIONS
-========================================================= */
-
 const TAB_WIDTH = 225;
 const TAB_GAP = 10;
 const TAB_START = 25;
@@ -501,8 +562,9 @@ let busy = false;
 let poolReady = false;
 let poolLoading = false;
 let poolRequestId = 0;
-
 let nextSpinApproved = false;
+
+let drawSessionId = 0;
 
 /* =========================================================
    QR CODE NORMALIZATION
@@ -515,9 +577,9 @@ function normalizeCode(value) {
 
     if (/^\d{1,4}$/.test(code)) {
         code = 'FS27-' + code.padStart(4, '0');
+
     } else if (/^FS27-\d{1,4}$/.test(code)) {
-        const number = code.substring(5);
-        code = 'FS27-' + number.padStart(4, '0');
+        code = 'FS27-' + code.substring(5).padStart(4, '0');
     }
 
     return /^FS27-\d{4}$/.test(code) ? code : null;
@@ -528,6 +590,90 @@ function full(value) {
 }
 
 /* =========================================================
+   WINNER VALIDATION
+========================================================= */
+
+/*
+   Return a Set containing every previous winner
+   from every prize category.
+
+   This is the main duplicate-prevention function.
+*/
+function getUsedWinnerCodes() {
+    const used = new Set();
+
+    S.won.forEach(winners => {
+        winners.forEach(value => {
+            const code = normalizeCode(value);
+
+            if (code) {
+                used.add(code);
+            }
+        });
+    });
+
+    return used;
+}
+
+/*
+   Only participants who have NEVER won are eligible.
+
+   This applies globally across all prize categories
+   and all rounds.
+*/
+function getEligiblePool() {
+    const used = getUsedWinnerCodes();
+
+    return [...new Set(
+        S.pool
+            .map(normalizeCode)
+            .filter(Boolean)
+            .filter(code => !used.has(code))
+    )];
+}
+
+/*
+   Check whether a participant is still eligible.
+*/
+function isEligibleWinner(code) {
+    const normalized = normalizeCode(code);
+
+    if (!normalized) return false;
+
+    const used = getUsedWinnerCodes();
+
+    return (
+        S.pool.includes(normalized) &&
+        !used.has(normalized)
+    );
+}
+
+/*
+   Validate that no duplicate winners exist anywhere.
+*/
+function validateAllWinners() {
+    const used = new Set();
+
+    for (const winners of S.won) {
+        for (const value of winners) {
+            const code = normalizeCode(value);
+
+            if (!code) {
+                throw new Error('Invalid winner code: ' + value);
+            }
+
+            if (used.has(code)) {
+                throw new Error('Duplicate winner found: ' + code);
+            }
+
+            used.add(code);
+        }
+    }
+
+    return true;
+}
+
+/* =========================================================
    PRIZE HELPERS
 ========================================================= */
 
@@ -535,39 +681,112 @@ function getPrizeTotal(prize) {
     return prize.totalWinners || prize.slots.length;
 }
 
-function getBatchSize(prize) {
-    return prize.batchSize || getPrizeTotal(prize);
+function getBatchSizes(prize) {
+    return prize.batches || [getPrizeTotal(prize)];
+}
+
+function getCurrentBatchIndex(prize, winnerCount) {
+    const batches = getBatchSizes(prize);
+    let accumulated = 0;
+
+    for (let i = 0; i < batches.length; i++) {
+        accumulated += batches[i];
+
+        if (winnerCount < accumulated) {
+            return i;
+        }
+    }
+
+    return batches.length;
 }
 
 function getDisplayBatchStart(prize, winnerCount) {
     if (winnerCount <= 0) return 0;
 
-    const batchSize = getBatchSize(prize);
+    const batches = getBatchSizes(prize);
 
-    return Math.floor((winnerCount - 1) / batchSize) * batchSize;
+    const batchIndex = getCurrentBatchIndex(
+        prize,
+        winnerCount - 1
+    );
+
+    return batches
+        .slice(0, batchIndex)
+        .reduce((sum, count) => sum + count, 0);
 }
 
 function getNextBatchCount(prize, winnerCount) {
     const total = getPrizeTotal(prize);
-    const batchSize = getBatchSize(prize);
-    const remaining = total - winnerCount;
 
-    if (remaining <= 0) return 0;
+    if (winnerCount >= total) return 0;
 
-    const positionInBatch = winnerCount % batchSize;
+    const batches = getBatchSizes(prize);
 
-    const availableInCurrentBatch =
-        positionInBatch === 0
-            ? batchSize
-            : batchSize - positionInBatch;
+    const batchIndex = getCurrentBatchIndex(
+        prize,
+        winnerCount
+    );
 
-    return Math.min(availableInCurrentBatch, remaining);
+    if (batchIndex >= batches.length) return 0;
+
+    const batchStart = batches
+        .slice(0, batchIndex)
+        .reduce((sum, count) => sum + count, 0);
+
+    const drawnInBatch = winnerCount - batchStart;
+
+    return batches[batchIndex] - drawnInBatch;
 }
 
 function getSpinNumber(prize, winnerCount) {
-    if (winnerCount <= 0) return 1;
+    const batches = getBatchSizes(prize);
 
-    return Math.ceil(winnerCount / getBatchSize(prize));
+    if (winnerCount >= getPrizeTotal(prize)) {
+        return batches.length;
+    }
+
+    return getCurrentBatchIndex(prize, winnerCount) + 1;
+}
+
+/*
+   Return the correct round for an individual winner.
+
+   Important:
+   The last winner of round 1 must remain round 1.
+   Do not use getSpinNumber() for this Excel calculation.
+*/
+function getWinnerRound(prize, oneBasedWinnerPosition) {
+    const batches = getBatchSizes(prize);
+    let accumulated = 0;
+
+    for (let i = 0; i < batches.length; i++) {
+        accumulated += batches[i];
+
+        if (oneBasedWinnerPosition <= accumulated) {
+            return i + 1;
+        }
+    }
+
+    return batches.length;
+}
+
+function getCompletedBatchCount(prize, winnerCount) {
+    const batches = getBatchSizes(prize);
+
+    let accumulated = 0;
+    let completed = 0;
+
+    for (const batchSize of batches) {
+        accumulated += batchSize;
+
+        if (winnerCount >= accumulated) {
+            completed++;
+        } else {
+            break;
+        }
+    }
+
+    return completed;
 }
 
 function isWaitingForNextSpin() {
@@ -579,14 +798,75 @@ function isWaitingForNextSpin() {
 
     const count = S.won[cur].length;
     const total = getPrizeTotal(prize);
-    const batchSize = getBatchSize(prize);
+
+    const completedSpins = getCompletedBatchCount(
+        prize,
+        count
+    );
 
     return (
         count > 0 &&
         count < total &&
-        count % batchSize === 0 &&
+        completedSpins > 0 &&
         !nextSpinApproved
     );
+}
+
+/* =========================================================
+   PRIZE_289 ROUND PROGRESS
+========================================================= */
+
+function renderPrize289Progress(prize, winnerCount) {
+    const container = $('checkbox');
+
+    if (prize.id !== 'PRIZE_289') {
+        container.style.display = 'none';
+        container.innerHTML = '';
+        return;
+    }
+
+    const batches = getBatchSizes(prize);
+
+    const currentRound = getCurrentBatchIndex(
+        prize,
+        winnerCount
+    );
+
+    container.innerHTML = '';
+
+    batches.forEach((batchSize, index) => {
+        const item = document.createElement('div');
+
+        item.className = 'round-step';
+
+        let icon = '○';
+        let status = 'pending';
+
+        if (index < currentRound) {
+            status = 'completed';
+            icon = '✓';
+
+        } else if (index === currentRound) {
+            status = 'active';
+            icon = '●';
+        }
+
+        item.classList.add(status);
+
+        const iconElement = document.createElement('span');
+        iconElement.className = 'round-icon';
+        iconElement.textContent = icon;
+
+        const labelElement = document.createElement('span');
+        labelElement.textContent = `ជុំទី ${index + 1}`;
+
+        item.appendChild(iconElement);
+        item.appendChild(labelElement);
+
+        container.appendChild(item);
+    });
+
+    container.style.display = 'flex';
 }
 
 /* =========================================================
@@ -595,12 +875,16 @@ function isWaitingForNextSpin() {
 
 function loadLocalData() {
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const saved = JSON.parse(
+            localStorage.getItem(STORAGE_KEY)
+        );
 
         if (!saved || !Array.isArray(saved.won)) return;
 
         S.pool = Array.isArray(saved.pool)
-            ? [...new Set(saved.pool.map(normalizeCode).filter(Boolean))]
+            ? [...new Set(
+                saved.pool.map(normalizeCode).filter(Boolean)
+            )]
             : [];
 
         S.won = T.map((_, index) => {
@@ -608,11 +892,17 @@ function loadLocalData() {
                 ? saved.won[index]
                 : [];
 
-            return winners.map(normalizeCode).filter(Boolean);
+            return winners
+                .map(normalizeCode)
+                .filter(Boolean);
         });
 
         S.poolDate = String(saved.poolDate || '');
 
+        /*
+           Remove duplicates globally.
+           The first recorded winner is retained.
+        */
         const used = new Set();
 
         S.won = S.won.map(winners => {
@@ -624,6 +914,8 @@ function loadLocalData() {
             });
         });
 
+        validateAllWinners();
+
     } catch (error) {
         console.error('Cannot load localStorage:', error);
     }
@@ -631,11 +923,20 @@ function loadLocalData() {
 
 function save() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+        validateAllWinners();
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(S)
+        );
+
         return true;
+
     } catch (error) {
         console.error('Cannot save localStorage:', error);
+
         say('មិនអាចរក្សាទុកទិន្នន័យក្នុង Browser បានទេ');
+
         return false;
     }
 }
@@ -681,11 +982,11 @@ function updatePoolStatus(message) {
 function loadActiveQrCodes() {
     if (poolLoading || busy) return;
 
-    if (
-        !GOOGLE_SHEET_API ||
-        GOOGLE_SHEET_API.includes('YOUR_DEPLOYMENT_ID')
-    ) {
-        updatePoolStatus('សូមកំណត់ GOOGLE_SHEET_API ជាមុនសិន។');
+    if (!GOOGLE_SHEET_API) {
+        updatePoolStatus(
+            'សូមកំណត់ GOOGLE_SHEET_API ជាមុនសិន។'
+        );
+
         return;
     }
 
@@ -700,7 +1001,9 @@ function loadActiveQrCodes() {
     let settled = false;
     let timeout;
 
-    updatePoolStatus('កំពុងទាញយកអ្នកចូលរួមពី Google Sheets...');
+    updatePoolStatus(
+        'កំពុងទាញយកអ្នកចូលរួមពី Google Sheets...'
+    );
 
     render();
 
@@ -721,13 +1024,18 @@ function loadActiveQrCodes() {
 
     function fail(message) {
         cleanup();
+
         poolReady = false;
+
         updatePoolStatus(message);
+
         render();
     }
 
     timeout = setTimeout(() => {
-        fail('មិនអាចភ្ជាប់ Google Sheets បាន។ សូមព្យាយាមម្ដងទៀត។');
+        fail(
+            'មិនអាចភ្ជាប់ Google Sheets បាន។ សូមព្យាយាមម្ដងទៀត។'
+        );
     }, 15000);
 
     window[callbackName] = response => {
@@ -742,7 +1050,9 @@ function loadActiveQrCodes() {
                 !Array.isArray(response.codes) ||
                 !response.date
             ) {
-                throw new Error('Invalid Google Sheets response');
+                throw new Error(
+                    'Invalid Google Sheets response'
+                );
             }
 
             const codes = response.codes
@@ -750,32 +1060,27 @@ function loadActiveQrCodes() {
                 .filter(Boolean);
 
             S.pool = [...new Set(codes)];
+
             S.poolDate = String(response.date);
 
-            const used = new Set();
+            /*
+               Preserve all existing winners.
+               Refreshing the participant list must never
+               make a previous winner eligible again.
+            */
+            validateAllWinners();
 
-            S.won = T.map((_, index) => {
-                const previousWinners = Array.isArray(S.won[index])
-                    ? S.won[index]
-                    : [];
-
-                return previousWinners.filter(value => {
-                    const code = normalizeCode(value);
-
-                    if (!code || used.has(code)) return false;
-
-                    used.add(code);
-                    return true;
-                });
-            });
-
-            save();
+            if (!save()) {
+                throw new Error('Failed to save refreshed pool');
+            }
 
             poolReady = true;
 
             updatePoolStatus(
                 'អ្នកចូលរួម ACTIVE: ' +
                 S.pool.length +
+                ' នាក់ | អាចចាប់បាន: ' +
+                getEligiblePool().length +
                 ' នាក់ | កាលបរិច្ឆេទ: ' +
                 S.poolDate
             );
@@ -784,12 +1089,20 @@ function loadActiveQrCodes() {
 
             if (S.pool.length === 0) {
                 say('ថ្ងៃនេះមិនមានអ្នកចូលរួម ACTIVE ទេ');
+
             } else {
-                say('បានទាញយកអ្នកចូលរួម ' + S.pool.length + ' នាក់');
+                say(
+                    'បានទាញយកអ្នកចូលរួម ' +
+                    S.pool.length +
+                    ' នាក់'
+                );
             }
 
         } catch (error) {
-            console.error('Google Sheets response error:', error);
+            console.error(
+                'Google Sheets response error:',
+                error
+            );
 
             poolReady = false;
 
@@ -806,14 +1119,27 @@ function loadActiveQrCodes() {
 
     const url = new URL(GOOGLE_SHEET_API);
 
-    url.searchParams.set('action', 'getActiveQrCodes');
-    url.searchParams.set('callback', callbackName);
-    url.searchParams.set('_', Date.now());
+    url.searchParams.set(
+        'action',
+        'getActiveQrCodes'
+    );
+
+    url.searchParams.set(
+        'callback',
+        callbackName
+    );
+
+    url.searchParams.set(
+        '_',
+        Date.now()
+    );
 
     script.src = url.toString();
 
     script.onerror = () => {
-        fail('មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Google Sheets។');
+        fail(
+            'មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Google Sheets។'
+        );
     };
 
     document.head.appendChild(script);
@@ -829,6 +1155,7 @@ function rand(max) {
     }
 
     const array = new Uint32Array(1);
+
     const range = 4294967296;
     const limit = Math.floor(range / max) * max;
 
@@ -851,7 +1178,8 @@ T.forEach((item, index) => {
     button.title = `${item.tab} [${index + 1}]`;
 
     button.style.left =
-        (TAB_START + index * (TAB_WIDTH + TAB_GAP)) + 'px';
+        (TAB_START + index * (TAB_WIDTH + TAB_GAP)) +
+        'px';
 
     $('tabs').appendChild(button);
 
@@ -863,25 +1191,47 @@ T.forEach((item, index) => {
 ========================================================= */
 
 function render(highlightIndex) {
-    $('home').style.display = cur < 0 ? 'flex' : 'none';
-    $('page').style.display = cur < 0 ? 'none' : 'block';
+    $('home').style.display =
+        cur < 0 ? 'flex' : 'none';
+
+    $('page').style.display =
+        cur < 0 ? 'none' : 'block';
 
     [...$('tabs').children].forEach((button, index) => {
-        button.classList.toggle('on', index === cur);
+        button.classList.toggle(
+            'on',
+            index === cur
+        );
     });
 
     if (cur < 0) {
+        $('checkbox').style.display = 'none';
+        $('prize289Label').style.display = 'none';
+        $('drawStatus').style.display = 'none';
+        $('clear').style.display = 'none';
+
         $('play').style.display = 'flex';
         $('nextSpin').style.display = 'none';
+
         return;
     }
 
     const prize = T[cur];
     const winners = S.won[cur] || [];
-
     const total = getPrizeTotal(prize);
-    const batchSize = getBatchSize(prize);
-    const batchStart = getDisplayBatchStart(prize, winners.length);
+
+    renderPrize289Progress(prize, winners.length);
+
+    if (prize.id === 'PRIZE_289') {
+        place($('title'), 19, 295, 889, 100);
+    } else {
+        place($('title'), 19, 262, 889, 180);
+    }
+
+    const batchStart = getDisplayBatchStart(
+        prize,
+        winners.length
+    );
 
     const visibleWinners = winners.slice(
         batchStart,
@@ -894,6 +1244,7 @@ function render(highlightIndex) {
     const cards = $('cards');
     cards.innerHTML = '';
 
+    /* Prize labels */
     (prize.labels || []).forEach(([y, text]) => {
         const label = document.createElement('div');
 
@@ -907,40 +1258,48 @@ function render(highlightIndex) {
         cards.appendChild(label);
     });
 
-    prize.slots.forEach(([x, y, width, height, fontSize], index) => {
-        const card = document.createElement('div');
+    /* Winner cards */
+    prize.slots.forEach(
+        ([x, y, width, height, fontSize], index) => {
+            const card = document.createElement('div');
 
-        card.className = 'a red card';
+            card.className = 'a red card';
 
-        if (
-            highlightIndex !== undefined &&
-            index === highlightIndex
-        ) {
-            card.classList.add('new');
+            if (
+                highlightIndex !== undefined &&
+                index === highlightIndex
+            ) {
+                card.classList.add('new');
+            }
+
+            place(card, x, y, width, height);
+
+            const winner =
+                visibleWinners[index] || '0000';
+
+            card.textContent = winner.replace('FS27-', '');
+
+            card.style.fontSize =
+                Math.min(
+                    fontSize,
+                    width * 3 / Math.max(winner.length, 4)
+                ) + 'px';
+
+            /*
+               Final PRIZE_289 round contains 39 winners.
+               Hide the remaining 11 unused slots.
+            */
+            if (
+                prize.id === 'PRIZE_289' &&
+                batchStart === 250 &&
+                index >= 39
+            ) {
+                card.style.display = 'none';
+            }
+
+            cards.appendChild(card);
         }
-
-        place(card, x, y, width, height);
-
-        const winner = visibleWinners[index] || '0000';
-
-        card.textContent = winner;
-
-        card.style.fontSize =
-            Math.min(
-                fontSize,
-                width * 1.5 / Math.max(winner.length, 4)
-            ) + 'px';
-
-        if (
-            prize.id === 'PRIZE_289' &&
-            winners.length >= 270 &&
-            index >= 19
-        ) {
-            card.style.display = 'none';
-        }
-
-        cards.appendChild(card);
-    });
+    );
 
     const latestWinner = winners.length
         ? winners[winners.length - 1]
@@ -948,50 +1307,85 @@ function render(highlightIndex) {
 
     $('reel').textContent = full(latestWinner);
 
+    /* PRIZE STATUS */
+    const prize289Label = $('prize289Label');
+    const drawStatus = $('drawStatus');
+
     if (prize.id === 'PRIZE_289') {
-        const completedSpins = Math.floor(winners.length / batchSize);
-        const currentSpin = getSpinNumber(prize, winners.length);
-        const nextBatch = getNextBatchCount(prize, winners.length);
+        const completedSpins = getCompletedBatchCount(
+            prize,
+            winners.length
+        );
+
+        const currentSpin = getSpinNumber(
+            prize,
+            winners.length
+        );
+
+        const nextBatch = getNextBatchCount(
+            prize,
+            winners.length
+        );
+
+        const totalSpins = getBatchSizes(prize).length;
 
         if (winners.length === total) {
-            $('drawStatus').textContent =
-                `ចាប់បាន ${winners.length} / ${total} នាក់ | បានបញ្ចប់ទាំង 10 ជុំ`;
+            prize289Label.textContent =
+                `បានបញ្ចប់ទាំង ${totalSpins} ជុំ`;
 
         } else if (isWaitingForNextSpin()) {
-            $('drawStatus').textContent =
-                `ចាប់បាន ${winners.length} / ${total} នាក់ | ` +
+            prize289Label.textContent =
                 `ជុំទី ${completedSpins} បានបញ្ចប់ | ` +
-                `ត្រៀមជុំទី ${completedSpins + 1} (${nextBatch} នាក់)`;
+                `ត្រៀមជុំទី ${currentSpin} (${nextBatch} នាក់)`;
 
         } else {
-            $('drawStatus').textContent =
-                `ចាប់បាន ${winners.length} / ${total} នាក់ | ` +
-                `ជុំទី ${Math.min(currentSpin, 10)} / 10 | ` +
-                `នៅសល់ ${nextBatch} នាក់ក្នុងជុំនេះ`;
+            prize289Label.textContent =
+                `ជុំទី ${currentSpin} | ចំនួន ${nextBatch} នាក់`;
         }
 
+        prize289Label.style.display = 'flex';
+        drawStatus.style.display = 'none';
+
     } else {
-        $('drawStatus').textContent =
+        prize289Label.textContent = '';
+        prize289Label.style.display = 'none';
+
+        drawStatus.textContent =
             `ចាប់បាន ${winners.length} / ${total} នាក់`;
+
+        drawStatus.style.display = 'block';
     }
 
+    /* DRAW BUTTONS */
     const waitingForNext = isWaitingForNextSpin();
 
-    $('play').style.display = waitingForNext ? 'none' : 'flex';
-    $('nextSpin').style.display = waitingForNext ? 'flex' : 'none';
+    $('play').style.display =
+        waitingForNext ? 'none' : 'flex';
+
+    $('nextSpin').style.display =
+        waitingForNext ? 'flex' : 'none';
+
+    /* Reset only for HOUSE and LUCKY */
+    $('clear').style.display =
+        ['HOUSE', 'LUCKY'].includes(prize.id) ? 'flex' : 'none';
+
+    const eligibleCount = getEligiblePool().length;
 
     $('play').disabled =
         busy ||
         !poolReady ||
-        S.pool.length === 0 ||
+        eligibleCount < getNextBatchCount(prize, winners.length) ||
         winners.length >= total;
 
     $('nextSpin').disabled =
         busy ||
         !poolReady ||
-        S.pool.length === 0;
+        eligibleCount < getNextBatchCount(prize, winners.length);
 
-    $('clear').disabled = busy || winners.length === 0;
+    $('clear').disabled =
+        busy ||
+        winners.length === 0 ||
+        !['HOUSE', 'LUCKY'].includes(prize.id);
 }
 
 /* =========================================================
@@ -1041,16 +1435,21 @@ $('nextSpin').onclick = () => {
         return;
     }
 
+    const eligibleCount = getEligiblePool().length;
+    const nextBatch = getNextBatchCount(prize, winners.length);
+
+    if (eligibleCount < nextBatch) {
+        say(
+            `អ្នកចូលរួមដែលមិនទាន់ឈ្នះនៅសល់ ${eligibleCount} នាក់។ ` +
+            `ត្រូវការ ${nextBatch} នាក់។`
+        );
+
+        return;
+    }
+
     nextSpinApproved = true;
 
     render();
-
-    const nextSpinNumber =
-        getSpinNumber(prize, winners.length);
-
-    say(
-        `បានត្រៀមជុំទី ${nextSpinNumber + 1} រួចរាល់។ សូមចុច Play ដើម្បីចាប់រង្វាន់។`
-    );
 };
 
 /* =========================================================
@@ -1067,9 +1466,9 @@ async function draw() {
 
     const prizeIndex = cur;
     const prize = T[prizeIndex];
-    const winners = S.won[prizeIndex];
-
     const total = getPrizeTotal(prize);
+
+    const winners = S.won[prizeIndex];
 
     if (winners.length >= total) {
         say('បានចាប់រង្វាន់ប្រភេទនេះរួចរាល់ហើយ');
@@ -1078,34 +1477,39 @@ async function draw() {
 
     if (
         prize.id === 'PRIZE_289' &&
-        winners.length > 0 &&
-        winners.length < total &&
-        winners.length % getBatchSize(prize) === 0 &&
-        !nextSpinApproved
+        isWaitingForNextSpin()
     ) {
         say('សូមចុចប៊ូតុង ជុំបន្ទាប់ មុនចាប់រង្វាន់ជុំថ្មី');
         return;
     }
 
-    const batchCount = getNextBatchCount(prize, winners.length);
+    const batchCount = getNextBatchCount(
+        prize,
+        winners.length
+    );
 
     if (batchCount <= 0) {
         say('បានចាប់រង្វាន់រួចរាល់ហើយ');
         return;
     }
 
-    const used = new Set(S.won.flat());
+    /*
+       IMPORTANT:
+       Always calculate the eligible pool immediately
+       before starting a draw.
 
-    const remainingPool = S.pool.filter(
-        code => !used.has(code)
-    );
+       This excludes winners from ALL prize categories
+       and all previously completed rounds.
+    */
+    const eligiblePool = getEligiblePool();
 
-    if (remainingPool.length < batchCount) {
+    if (eligiblePool.length < batchCount) {
         say(
-            'លេខអ្នកចូលរួមនៅសល់មិនគ្រប់គ្រាន់។ ' +
-            'ត្រូវការ ' + batchCount +
-            ' នាក់ ប៉ុន្តែនៅសល់ ' + remainingPool.length + ' នាក់។'
+            `អ្នកចូលរួមដែលមិនទាន់ឈ្នះនៅសល់ ${eligiblePool.length} នាក់។ ` +
+            `ត្រូវការ ${batchCount} នាក់។`
         );
+
+        render();
         return;
     }
 
@@ -1114,50 +1518,135 @@ async function draw() {
     }
 
     busy = true;
+
+    const currentSession = ++drawSessionId;
+
     render();
 
     try {
+        /*
+           Create a separate copy for random selection.
+           Each selected participant is removed immediately,
+           so there can be no duplicates in this batch.
+        */
+        const available = [...eligiblePool];
         const selected = [];
-        const available = [...remainingPool];
 
         for (let i = 0; i < batchCount; i++) {
             const index = rand(available.length);
-            selected.push(available.splice(index, 1)[0]);
+
+            selected.push(
+                available.splice(index, 1)[0]
+            );
+        }
+
+        /*
+           Validate selected winners before animation.
+        */
+        if (new Set(selected).size !== selected.length) {
+            throw new Error('Duplicate selected winner');
+        }
+
+        const usedBeforeDraw = getUsedWinnerCodes();
+
+        for (const code of selected) {
+            if (usedBeforeDraw.has(code)) {
+                throw new Error(
+                    'Previously selected winner detected: ' + code
+                );
+            }
         }
 
         const spins = batchCount > 12 ? 8 : 18;
 
         for (let i = 0; i < selected.length; i++) {
+            if (currentSession !== drawSessionId) {
+                throw new Error('Draw session changed');
+            }
+
+            /*
+               Rolling animation uses ONLY eligible participants.
+
+               Previously selected winners are not included in
+               this animation because they are removed from the
+               eligible pool after each saved result.
+            */
+            const currentEligiblePool = getEligiblePool();
+
+            if (currentEligiblePool.length === 0) {
+                throw new Error('No eligible participants remain');
+            }
+
             for (let k = 0; k < spins; k++) {
-                $('reel').textContent =
-                    full(S.pool[rand(S.pool.length)]);
+                const rollingIndex = rand(
+                    currentEligiblePool.length
+                );
+
+                $('reel').textContent = full(
+                    currentEligiblePool[rollingIndex]
+                );
 
                 await wait(45);
             }
 
-            const allUsed = new Set(S.won.flat());
+            const winner = normalizeCode(selected[i]);
 
-            if (allUsed.has(selected[i])) {
-                throw new Error('Duplicate winner detected');
+            /*
+               Final eligibility check immediately before saving.
+               This protects against accidentally saving an old winner.
+            */
+            if (!isEligibleWinner(winner)) {
+                throw new Error(
+                    'Winner is no longer eligible: ' + winner
+                );
             }
 
-            S.won[prizeIndex].push(selected[i]);
+            /*
+               Additional check against this prize's current results.
+            */
+            if (S.won.some(list => list.includes(winner))) {
+                throw new Error(
+                    'Duplicate winner detected before save: ' + winner
+                );
+            }
+
+            /*
+               Save exactly one winner at a time.
+               This makes recovery safer if the browser closes
+               during a large draw.
+            */
+            S.won[prizeIndex].push(winner);
 
             if (!save()) {
                 S.won[prizeIndex].pop();
-                throw new Error('Failed to save winner');
+
+                throw new Error(
+                    'Failed to save winner: ' + winner
+                );
             }
 
-            const displayBatchStart =
-                getDisplayBatchStart(prize, S.won[prizeIndex].length);
+            /*
+               Calculate the displayed position in the current batch.
+            */
+            const displayBatchStart = getDisplayBatchStart(
+                prize,
+                S.won[prizeIndex].length
+            );
 
             const visibleIndex =
-                S.won[prizeIndex].length - 1 - displayBatchStart;
+                S.won[prizeIndex].length -
+                1 -
+                displayBatchStart;
 
             render(visibleIndex);
 
             await wait(250);
         }
+
+        /*
+           Final integrity check.
+        */
+        validateAllWinners();
 
         if (window.confetti) {
             confetti({
@@ -1168,17 +1657,7 @@ async function draw() {
         }
 
         if (prize.id === 'PRIZE_289') {
-            const spinNumber =
-                getSpinNumber(prize, S.won[prizeIndex].length);
-
-            if (S.won[prizeIndex].length === total) {
-                say('២៨៩ វង្វាន់ ចាប់បានគ្រប់ 289 នាក់ហើយ!');
-            } else {
-                say(
-                    'ជុំទី ' + spinNumber +
-                    ' បានចាប់រង្វាន់ ' + batchCount + ' នាក់រួចរាល់!'
-                );
-            }
+            render();
 
         } else {
             say('ចាប់រង្វាន់បានជោគជ័យ!');
@@ -1186,10 +1665,14 @@ async function draw() {
 
     } catch (error) {
         console.error('Draw error:', error);
-        say('មានបញ្ហាក្នុងការចាប់រង្វាន់។ សូមពិនិត្យលទ្ធផលមុនបន្ត។');
+
+        say(
+            'មានបញ្ហាក្នុងការចាប់រង្វាន់។ សូមពិនិត្យលទ្ធផលមុនបន្ត។'
+        );
 
     } finally {
         busy = false;
+
         render();
     }
 }
@@ -1223,6 +1706,7 @@ $('full').onclick = async () => {
         } else {
             await document.documentElement.requestFullscreen();
         }
+
     } catch (error) {
         console.error('Fullscreen error:', error);
         say('មិនអាចបើក Full Screen បានទេ');
@@ -1230,11 +1714,18 @@ $('full').onclick = async () => {
 };
 
 /* =========================================================
-   CLEAR CURRENT CATEGORY - NO CONFIRM ALERT
+   CLEAR CURRENT CATEGORY
+   Only HOUSE and LUCKY
 ========================================================= */
 
 $('clear').onclick = () => {
     if (busy || cur < 0) return;
+
+    const prize = T[cur];
+
+    if (!['HOUSE', 'LUCKY'].includes(prize.id)) {
+        return;
+    }
 
     if (S.won[cur].length === 0) return;
 
@@ -1255,20 +1746,20 @@ $('clear').onclick = () => {
 };
 
 /* =========================================================
-   RESET ALL WINNERS - NO CONFIRM ALERT
+   RESET ALL WINNERS
 ========================================================= */
 
 $('reset').onclick = () => {
     if (busy) return;
 
-    const previousWinners = S.won.map(winners => [...winners]);
+    const previousWinners = S.won.map(
+        winners => [...winners]
+    );
 
-    // Clear all categories immediately.
     S.won = T.map(() => []);
     nextSpinApproved = false;
 
     if (!save()) {
-        // Restore previous results if saving fails.
         S.won = previousWinners;
         render();
         return;
@@ -1276,7 +1767,6 @@ $('reset').onclick = () => {
 
     render();
 
-    // Close menu after successful reset.
     $('menu').classList.remove('open');
 
     say('បានលុបលទ្ធផលទាំងអស់');
@@ -1300,11 +1790,12 @@ $('excel').onclick = () => {
 
     S.won.forEach((winners, prizeIndex) => {
         const prize = T[prizeIndex];
-        const batchSize = getBatchSize(prize);
 
         winners.forEach((winner, winnerIndex) => {
-            const spinNumber =
-                Math.floor(winnerIndex / batchSize) + 1;
+            const spinNumber = getWinnerRound(
+                prize,
+                winnerIndex + 1
+            );
 
             rows.push([
                 index++,
@@ -1357,10 +1848,12 @@ $('excel').onclick = () => {
         'អ្នកចូលរួម ACTIVE',
         S.pool.length,
         totalWinners,
-        Math.max(0, S.pool.length - totalWinners)
+        getEligiblePool().length
     ]);
 
-    const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows);
+    const summarySheet = XLSX.utils.aoa_to_sheet(
+        summaryRows
+    );
 
     summarySheet['!cols'] = [
         { wch: 26 },
@@ -1495,7 +1988,9 @@ window.addEventListener('resize', fit);
 ========================================================= */
 
 fit();
+
 render();
+
 loadActiveQrCodes();
 
 </script>
