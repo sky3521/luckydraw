@@ -58,7 +58,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
-    white-space: nowrap;
+    white-space: normal;
     text-align: center;
 }
 
@@ -505,6 +505,15 @@ const PRIZE_289_SLOTS = [
 
 const T = [
     {
+        id: 'PRIZE_289',
+        tab: 'កូនសោរលាភសំណាង',
+        title: 'កូនសោរលាភសំណាង 289',
+        size: 76,
+        slots: PRIZE_289_SLOTS,
+        totalWinners: 289,
+        batches: [50, 50, 50, 50, 50, 39]
+    },
+    {
         id: 'BOOK',
         tab: 'សៀវភៅហុងស៊ុយ',
         title: 'សៀវភៅហុងស៊ុយ 30',
@@ -559,6 +568,7 @@ const T = [
         tab: 'រៀបហុងស៊ុយផ្ទះ',
         title: 'រៀបហុងស៊ុយផ្ទះ ចំនួន 1នាក់',
         size: 78,
+        duration: 300,
         slots: [
             [565, 581, 791, 270, 180]
         ]
@@ -568,22 +578,14 @@ const T = [
         tab: 'សំណាងធំ',
         title: 'សំណាងធំ',
         size: 112,
+        duration: 300,
         slots: [
             [565, 529, 791, 270, 180]
         ],
         labels: [
             [848, 'ដួងកែវកំណើត ចំនួន 1នាក់']
         ]
-    },
-    {
-        id: 'PRIZE_289',
-        tab: 'កូនសោរលាភសំណាង',
-        title: 'កូនសោរលាភសំណាង 289',
-        size: 76,
-        slots: PRIZE_289_SLOTS,
-        totalWinners: 289,
-        batches: [50, 50, 50, 50, 50, 39]
-    },
+    }
 ];
 
 const TAB_WIDTH = 225;
@@ -1520,7 +1522,7 @@ async function draw() {
             }
         }
 
-        const spins = batchCount > 12 ? 8 : 18;
+        const spins = prize.duration ? prize.duration : (batchCount > 12 ? 8 : 18);
 
         for (let i = 0; i < selected.length; i++) {
             if (currentSession !== drawSessionId) {
