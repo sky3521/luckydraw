@@ -1,0 +1,1999 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>កម្មវិធីផ្តល់សំណាង 2027</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #bf7e3e;
+    overflow: hidden;
+    font-family: LD, 'Noto Sans Khmer', sans-serif;
+    font-weight: 700;
+    font-stretch: 75%;
+    color: #970c14;
+    height: 100vh;
+}
+
+#stage {
+    position: absolute;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+}
+
+.a {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    text-align: center;
+}
+
+button {
+    font: inherit;
+    font-stretch: inherit;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+.red {
+    background: #970c14;
+    color: #ffdf8a;
+}
+
+#head {
+    left: 17px;
+    top: 11px;
+    width: 1886px;
+    height: 121px;
+    border-radius: 60px;
+    font-size: 60px;
+}
+
+#head span {
+    cursor: pointer;
+}
+
+#menuBtn {
+    position: absolute;
+    right: 38px;
+    top: 32px;
+    width: 64px;
+    height: 60px;
+    background: none;
+}
+
+#menuBtn i {
+    display: block;
+    height: 11px;
+    background: #ffdf8a;
+    margin-bottom: 12px;
+}
+
+.tab {
+    position: absolute;
+    top: 151px;
+    width: 225px;
+    height: 71px;
+    border-radius: 30px;
+    font-size: 25px;
+    background: #970c14;
+    color: #ffdf8a;
+    padding: 3px 5px;
+}
+
+.tab.on {
+    background: #ffdf8a;
+    color: #970c14;
+}
+
+#panel {
+    left: 19px;
+    top: 239px;
+    width: 1883px;
+    height: 819px;
+    border-radius: 56px;
+    background: #fffeec;
+}
+
+#title {
+    left: 19px;
+    top: 262px;
+    width: 889px;
+    height: 180px;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+#checkbox {
+    left: 19px;
+    top: 245px;
+    width: 889px;
+    height: 45px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 3;
+}
+
+.round-step {
+    min-width: 125px;
+    height: 40px;
+    padding: 0 12px;
+    border: 2px solid #970c14;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 19px;
+    color: #970c14;
+    background: #fff8e5;
+    transition: all .2s ease;
+}
+
+.round-step.completed {
+    background: #970c14;
+    color: #ffdf8a;
+}
+
+.round-step.active {
+    background: #ffdf8a;
+    color: #970c14;
+    border: 4px solid #970c14;
+    font-weight: 900;
+}
+
+.round-step.pending {
+    opacity: .45;
+}
+
+.round-step .round-icon {
+    font-size: 19px;
+}
+
+#reel {
+    left: 961px;
+    top: 276px;
+    width: 599px;
+    height: 146px;
+    border-radius: 73px;
+    font-size: 100px;
+}
+
+#play,
+#nextSpin {
+    left: 1623px;
+    top: 271px;
+    width: 164px;
+    height: 164px;
+    border-radius: 50%;
+    background: #ffdf8a;
+    border: 12px solid #970c14;
+}
+
+#play:after {
+    content: '';
+    border-left: 60px solid #970c14;
+    border-top: 39px solid transparent;
+    border-bottom: 39px solid transparent;
+    margin-left: 18px;
+}
+
+#play:disabled,
+#nextSpin:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+#nextSpin {
+    display: none;
+    font-size: 28px;
+    line-height: 1.3;
+    padding: 12px;
+    white-space: normal;
+    text-align: center;
+}
+
+#clear {
+    right: 50px;
+    top: 318px;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #970c14;
+    color: #ffdf8a;
+    border: 5px solid #ffdf8a;
+    font-size: 48px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    transition: transform .2s ease, opacity .2s ease;
+}
+
+#clear:hover:not(:disabled) {
+    transform: rotate(-45deg) scale(1.08);
+}
+
+#clear:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.card {
+    border-radius: 80px;
+    text-align: center;
+}
+
+.card.new {
+    animation: pop .4s;
+}
+
+@keyframes pop {
+    50% {
+        transform: scale(1.12);
+    }
+}
+
+#home {
+    left: 19px;
+    top: 330px;
+    width: 1883px;
+    flex-direction: column;
+    font-size: 218px;
+    line-height: 1.2;
+}
+
+#menu {
+    display: none;
+    position: absolute;
+    right: 30px;
+    top: 140px;
+    width: 640px;
+    background: #fff;
+    border: 4px solid #970c14;
+    border-radius: 32px;
+    padding: 28px;
+    z-index: 5;
+    font-size: 26px;
+    white-space: normal;
+}
+
+#menu.open {
+    display: block;
+}
+
+#menu button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 30px;
+}
+
+#poolStatus {
+    background: #fff8e5;
+    border: 2px solid #bf7e3e;
+    border-radius: 16px;
+    padding: 15px;
+    font-size: 23px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#drawStatus {
+    margin-top: 12px;
+    font-size: 25px;
+    text-align: center;
+}
+
+#prize289Label {
+    left: 19px;
+    top: 400px;
+    width: 889px;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 40px;
+    line-height: 1.25;
+    display: none;
+    z-index: 3;
+    color: #970c14;
+    white-space: nowrap;
+}
+
+#msg {
+    display: none;
+    position: absolute;
+    left: 560px;
+    top: 960px;
+    width: 800px;
+    height: 80px;
+    border-radius: 40px;
+    font-size: 30px;
+    z-index: 6;
+    border: 4px solid #ffdf8a;
+    padding: 10px;
+}
+</style>
+</head>
+
+<body>
+<div id="stage">
+
+    <div class="a red" id="head">
+        <span id="homeLink" title="ទំព័រដើម [0 ឬ H]">
+            កម្មវិធីផ្តល់សំណាង 2027
+        </span>
+
+        <button id="menuBtn" aria-label="Menu" title="ម៉ឺនុយ [M ឬ Esc]">
+            <i></i><i></i><i></i>
+        </button>
+    </div>
+
+    <div id="tabs"></div>
+    <div class="a" id="panel"></div>
+
+    <div class="a" id="home">
+        <div>កម្មវិធី</div>
+        <div>ផ្តល់សំណាង 2027</div>
+    </div>
+
+    <div id="page">
+        <div class="a" id="checkbox"></div>
+        <div class="a" id="title"></div>
+        <div class="a" id="prize289Label"></div>
+        <div class="a red" id="reel">FS27-0000</div>
+
+        <button
+            class="a"
+            id="clear"
+            aria-label="Reset current results"
+            title="លុបលទ្ធផលផ្ទាំងនេះ [Del]">
+            ↻
+        </button>
+
+        <button
+            class="a"
+            id="play"
+            aria-label="ចាប់រង្វាន់"
+            title="ចាប់រង្វាន់ [Space ឬ Enter]"
+            disabled>
+        </button>
+
+        <button
+            class="a"
+            id="nextSpin"
+            aria-label="ជុំបន្ទាប់"
+            title="ចាប់ផ្តើមជុំបន្ទាប់">
+            ជុំ<br>បន្ទាប់
+        </button>
+
+        <div id="drawStatus"></div>
+        <div id="cards"></div>
+    </div>
+
+    <div id="menu">
+        <div style="font-size:30px;margin-bottom:15px">
+            គ្រប់គ្រងអ្នកចូលរួម
+        </div>
+
+        <div id="poolStatus">
+            កំពុងភ្ជាប់ Google Sheets...
+        </div>
+
+        <button class="red" id="refreshPool">
+            ទាញយកអ្នកចូលរួមពី Google Sheets
+        </button>
+
+        <button class="red" id="full">
+            ពេញអេក្រង់ (Full Screen) [F]
+        </button>
+
+        <button class="red" id="excel">
+            ទាញយកលទ្ធផល (Excel) [E]
+        </button>
+
+        <button class="red" id="reset">
+            លុបលទ្ធផលទាំងអស់ [Shift + Del]
+        </button>
+    </div>
+
+    <div class="a red" id="msg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+'use strict';
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
+
+const GOOGLE_SHEET_API =
+    'https://script.google.com/macros/s/AKfycbx54YcAdZ5mvvvXUfXigpesNQLPT_r5zqYGvrv0flUvCbfl8YYWHPndbbY9hLAS73H0/exec';
+
+const STORAGE_KEY = 'luckydraw2027_v2';
+
+const $ = id => document.getElementById(id);
+
+const row = (xs, y, w, h, f) =>
+    xs.map(x => [x, y, w, h, f]);
+
+/* =========================================================
+   PRIZE CONFIGURATION
+========================================================= */
+
+const BOOK_SLOTS = [
+    490, 598, 706, 814, 922
+].flatMap(
+    y => row([89, 385, 681, 977, 1273, 1569], y, 277, 95, 65)
+);
+
+const PRIZE_289_SLOTS = [
+    490, 598, 706, 814, 922
+].flatMap(
+    y => row(
+        [35, 220, 405, 590, 775, 960, 1145, 1330, 1515, 1700],
+        y,
+        170,
+        95,
+        55
+    )
+);
+
+const T = [
+    {
+        id: 'BOOK',
+        tab: 'សៀវភៅហុងស៊ុយ',
+        title: 'សៀវភៅហុងស៊ុយ 30',
+        size: 76,
+        slots: BOOK_SLOTS
+    },
+    {
+        id: 'APP',
+        tab: 'App My Destiny',
+        title: 'App My Destiny-វាសនាខ្ញុំ<br>1ឆ្នាំ ចំនួន12',
+        size: 64,
+        slots: [511, 674, 836].flatMap(
+            y => row([89, 534, 979, 1424], y, 416, 142, 100)
+        )
+    },
+    {
+        id: 'SIM',
+        tab: 'ស៊ីម យុគ៩',
+        title: 'ស៊ីមយុគ9',
+        size: 112,
+        slots: [
+            ...row([89, 445, 801, 1157, 1513], 604, 332, 114, 80),
+            ...row([89, 445, 801, 1157, 1513], 885, 332, 114, 80)
+        ],
+        labels: [
+            [493, 'លេខមហាសេដ្ឋី $289 ចំនួន5លេខ'],
+            [774, 'លេខសេដ្ឋី $168 ចំនួន5លេខ']
+        ]
+    },
+    {
+        id: 'HOROSCOPE',
+        tab: 'អានរាសី',
+        title: 'អានរាសីលម្អិត ចំនួន 5នាក់',
+        size: 78,
+        slots: [
+            ...row([436, 985], 542, 493, 168, 110),
+            ...row([183, 710, 1237], 763, 493, 168, 110)
+        ]
+    },
+    {
+        id: 'NGOU_HENG',
+        tab: 'មើលង៉ូវហេង',
+        title: 'មើលង៉ូវហេង ចំនួន 3នាក់',
+        size: 78,
+        slots: [
+            [714, 543, 493, 168, 110],
+            ...row([450, 977], 763, 493, 168, 110)
+        ]
+    },
+    {
+        id: 'HOUSE',
+        tab: 'រៀបហុងស៊ុយផ្ទះ',
+        title: 'រៀបហុងស៊ុយផ្ទះ ចំនួន 1នាក់',
+        size: 78,
+        slots: [
+            [565, 581, 791, 270, 180]
+        ]
+    },
+    {
+        id: 'LUCKY',
+        tab: 'សំណាងធំ',
+        title: 'សំណាងធំ',
+        size: 112,
+        slots: [
+            [565, 529, 791, 270, 180]
+        ],
+        labels: [
+            [848, 'ដួងកែវកំណើត ចំនួន 1នាក់']
+        ]
+    },
+    {
+        id: 'PRIZE_289',
+        tab: 'កូនសោរលាភសំណាង',
+        title: 'កូនសោរលាភសំណាង 289',
+        size: 76,
+        slots: PRIZE_289_SLOTS,
+        totalWinners: 289,
+        batches: [50, 50, 50, 50, 50, 39]
+    },
+];
+
+const TAB_WIDTH = 225;
+const TAB_GAP = 10;
+const TAB_START = 25;
+
+/* =========================================================
+   APPLICATION STATE
+========================================================= */
+
+let S = {
+    pool: [],
+    won: T.map(() => []),
+    poolDate: ''
+};
+
+let cur = -1;
+let busy = false;
+let poolReady = false;
+let poolLoading = false;
+let poolRequestId = 0;
+let nextSpinApproved = false;
+
+let drawSessionId = 0;
+
+/* =========================================================
+   QR CODE NORMALIZATION
+========================================================= */
+
+function normalizeCode(value) {
+    let code = String(value || '')
+        .trim()
+        .toUpperCase();
+
+    if (/^\d{1,4}$/.test(code)) {
+        code = 'FS27-' + code.padStart(4, '0');
+
+    } else if (/^FS27-\d{1,4}$/.test(code)) {
+        code = 'FS27-' + code.substring(5).padStart(4, '0');
+    }
+
+    return /^FS27-\d{4}$/.test(code) ? code : null;
+}
+
+function full(value) {
+    return normalizeCode(value) || 'FS27-0000';
+}
+
+/* =========================================================
+   WINNER VALIDATION
+========================================================= */
+
+/*
+   Return a Set containing every previous winner
+   from every prize category.
+
+   This is the main duplicate-prevention function.
+*/
+function getUsedWinnerCodes() {
+    const used = new Set();
+
+    S.won.forEach(winners => {
+        winners.forEach(value => {
+            const code = normalizeCode(value);
+
+            if (code) {
+                used.add(code);
+            }
+        });
+    });
+
+    return used;
+}
+
+/*
+   Only participants who have NEVER won are eligible.
+
+   This applies globally across all prize categories
+   and all rounds.
+*/
+function getEligiblePool() {
+    const used = getUsedWinnerCodes();
+
+    return [...new Set(
+        S.pool
+            .map(normalizeCode)
+            .filter(Boolean)
+            .filter(code => !used.has(code))
+    )];
+}
+
+/*
+   Check whether a participant is still eligible.
+*/
+function isEligibleWinner(code) {
+    const normalized = normalizeCode(code);
+
+    if (!normalized) return false;
+
+    const used = getUsedWinnerCodes();
+
+    return (
+        S.pool.includes(normalized) &&
+        !used.has(normalized)
+    );
+}
+
+/*
+   Validate that no duplicate winners exist anywhere.
+*/
+function validateAllWinners() {
+    const used = new Set();
+
+    for (const winners of S.won) {
+        for (const value of winners) {
+            const code = normalizeCode(value);
+
+            if (!code) {
+                throw new Error('Invalid winner code: ' + value);
+            }
+
+            if (used.has(code)) {
+                throw new Error('Duplicate winner found: ' + code);
+            }
+
+            used.add(code);
+        }
+    }
+
+    return true;
+}
+
+/* =========================================================
+   PRIZE HELPERS
+========================================================= */
+
+function getPrizeTotal(prize) {
+    return prize.totalWinners || prize.slots.length;
+}
+
+function getBatchSizes(prize) {
+    return prize.batches || [getPrizeTotal(prize)];
+}
+
+function getCurrentBatchIndex(prize, winnerCount) {
+    const batches = getBatchSizes(prize);
+    let accumulated = 0;
+
+    for (let i = 0; i < batches.length; i++) {
+        accumulated += batches[i];
+
+        if (winnerCount < accumulated) {
+            return i;
+        }
+    }
+
+    return batches.length;
+}
+
+function getDisplayBatchStart(prize, winnerCount) {
+    if (winnerCount <= 0) return 0;
+
+    const batches = getBatchSizes(prize);
+
+    const batchIndex = getCurrentBatchIndex(
+        prize,
+        winnerCount - 1
+    );
+
+    return batches
+        .slice(0, batchIndex)
+        .reduce((sum, count) => sum + count, 0);
+}
+
+function getNextBatchCount(prize, winnerCount) {
+    const total = getPrizeTotal(prize);
+
+    if (winnerCount >= total) return 0;
+
+    const batches = getBatchSizes(prize);
+
+    const batchIndex = getCurrentBatchIndex(
+        prize,
+        winnerCount
+    );
+
+    if (batchIndex >= batches.length) return 0;
+
+    const batchStart = batches
+        .slice(0, batchIndex)
+        .reduce((sum, count) => sum + count, 0);
+
+    const drawnInBatch = winnerCount - batchStart;
+
+    return batches[batchIndex] - drawnInBatch;
+}
+
+function getSpinNumber(prize, winnerCount) {
+    const batches = getBatchSizes(prize);
+
+    if (winnerCount >= getPrizeTotal(prize)) {
+        return batches.length;
+    }
+
+    return getCurrentBatchIndex(prize, winnerCount) + 1;
+}
+
+/*
+   Return the correct round for an individual winner.
+
+   Important:
+   The last winner of round 1 must remain round 1.
+   Do not use getSpinNumber() for this Excel calculation.
+*/
+function getWinnerRound(prize, oneBasedWinnerPosition) {
+    const batches = getBatchSizes(prize);
+    let accumulated = 0;
+
+    for (let i = 0; i < batches.length; i++) {
+        accumulated += batches[i];
+
+        if (oneBasedWinnerPosition <= accumulated) {
+            return i + 1;
+        }
+    }
+
+    return batches.length;
+}
+
+function getCompletedBatchCount(prize, winnerCount) {
+    const batches = getBatchSizes(prize);
+
+    let accumulated = 0;
+    let completed = 0;
+
+    for (const batchSize of batches) {
+        accumulated += batchSize;
+
+        if (winnerCount >= accumulated) {
+            completed++;
+        } else {
+            break;
+        }
+    }
+
+    return completed;
+}
+
+function isWaitingForNextSpin() {
+    if (cur < 0 || busy) return false;
+
+    const prize = T[cur];
+
+    if (prize.id !== 'PRIZE_289') return false;
+
+    const count = S.won[cur].length;
+    const total = getPrizeTotal(prize);
+
+    const completedSpins = getCompletedBatchCount(
+        prize,
+        count
+    );
+
+    return (
+        count > 0 &&
+        count < total &&
+        completedSpins > 0 &&
+        !nextSpinApproved
+    );
+}
+
+/* =========================================================
+   PRIZE_289 ROUND PROGRESS
+========================================================= */
+
+function renderPrize289Progress(prize, winnerCount) {
+    const container = $('checkbox');
+
+    if (prize.id !== 'PRIZE_289') {
+        container.style.display = 'none';
+        container.innerHTML = '';
+        return;
+    }
+
+    const batches = getBatchSizes(prize);
+
+    const currentRound = getCurrentBatchIndex(
+        prize,
+        winnerCount
+    );
+
+    container.innerHTML = '';
+
+    batches.forEach((batchSize, index) => {
+        const item = document.createElement('div');
+
+        item.className = 'round-step';
+
+        let icon = '○';
+        let status = 'pending';
+
+        if (index < currentRound) {
+            status = 'completed';
+            icon = '✓';
+
+        } else if (index === currentRound) {
+            status = 'active';
+            icon = '●';
+        }
+
+        item.classList.add(status);
+
+        const iconElement = document.createElement('span');
+        iconElement.className = 'round-icon';
+        iconElement.textContent = icon;
+
+        const labelElement = document.createElement('span');
+        labelElement.textContent = `ជុំទី ${index + 1}`;
+
+        item.appendChild(iconElement);
+        item.appendChild(labelElement);
+
+        container.appendChild(item);
+    });
+
+    container.style.display = 'flex';
+}
+
+/* =========================================================
+   LOCAL STORAGE
+========================================================= */
+
+function loadLocalData() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(STORAGE_KEY)
+        );
+
+        if (!saved || !Array.isArray(saved.won)) return;
+
+        S.pool = Array.isArray(saved.pool)
+            ? [...new Set(
+                saved.pool.map(normalizeCode).filter(Boolean)
+            )]
+            : [];
+
+        S.won = T.map((_, index) => {
+            const winners = Array.isArray(saved.won[index])
+                ? saved.won[index]
+                : [];
+
+            return winners
+                .map(normalizeCode)
+                .filter(Boolean);
+        });
+
+        S.poolDate = String(saved.poolDate || '');
+
+        /*
+           Remove duplicates globally.
+           The first recorded winner is retained.
+        */
+        const used = new Set();
+
+        S.won = S.won.map(winners => {
+            return winners.filter(code => {
+                if (used.has(code)) return false;
+
+                used.add(code);
+                return true;
+            });
+        });
+
+        validateAllWinners();
+
+    } catch (error) {
+        console.error('Cannot load localStorage:', error);
+    }
+}
+
+function save() {
+    try {
+        validateAllWinners();
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(S)
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error('Cannot save localStorage:', error);
+
+        say('មិនអាចរក្សាទុកទិន្នន័យក្នុង Browser បានទេ');
+
+        return false;
+    }
+}
+
+loadLocalData();
+
+/* =========================================================
+   GENERAL HELPERS
+========================================================= */
+
+function say(message) {
+    $('msg').textContent = message;
+    $('msg').style.display = 'flex';
+
+    clearTimeout(say.timer);
+
+    say.timer = setTimeout(() => {
+        $('msg').style.display = 'none';
+    }, 3500);
+}
+
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function place(el, x, y, width, height) {
+    Object.assign(el.style, {
+        left: x + 'px',
+        top: y + 'px',
+        width: width + 'px',
+        height: height + 'px'
+    });
+}
+
+function updatePoolStatus(message) {
+    $('poolStatus').textContent = message;
+}
+
+/* =========================================================
+   GOOGLE SHEETS API
+========================================================= */
+
+function loadActiveQrCodes() {
+    if (poolLoading || busy) return;
+
+    if (!GOOGLE_SHEET_API) {
+        updatePoolStatus(
+            'សូមកំណត់ GOOGLE_SHEET_API ជាមុនសិន។'
+        );
+
+        return;
+    }
+
+    poolLoading = true;
+    poolReady = false;
+
+    const requestId = ++poolRequestId;
+    const callbackName = 'qrPoolCallback_' + requestId;
+
+    const script = document.createElement('script');
+
+    let settled = false;
+    let timeout;
+
+    updatePoolStatus(
+        'កំពុងទាញយកអ្នកចូលរួមពី Google Sheets...'
+    );
+
+    render();
+
+    function cleanup() {
+        if (settled) return;
+
+        settled = true;
+
+        delete window[callbackName];
+
+        if (script.parentNode) {
+            script.parentNode.removeChild(script);
+        }
+
+        clearTimeout(timeout);
+        poolLoading = false;
+    }
+
+    function fail(message) {
+        cleanup();
+
+        poolReady = false;
+
+        updatePoolStatus(message);
+
+        render();
+    }
+
+    timeout = setTimeout(() => {
+        fail(
+            'មិនអាចភ្ជាប់ Google Sheets បាន។ សូមព្យាយាមម្ដងទៀត។'
+        );
+    }, 15000);
+
+    window[callbackName] = response => {
+        if (settled || requestId !== poolRequestId) {
+            cleanup();
+            return;
+        }
+
+        try {
+            if (
+                !response ||
+                !Array.isArray(response.codes) ||
+                !response.date
+            ) {
+                throw new Error(
+                    'Invalid Google Sheets response'
+                );
+            }
+
+            const codes = response.codes
+                .map(normalizeCode)
+                .filter(Boolean);
+
+            S.pool = [...new Set(codes)];
+
+            S.poolDate = String(response.date);
+
+            /*
+               Preserve all existing winners.
+               Refreshing the participant list must never
+               make a previous winner eligible again.
+            */
+            validateAllWinners();
+
+            if (!save()) {
+                throw new Error('Failed to save refreshed pool');
+            }
+
+            poolReady = true;
+
+            updatePoolStatus(
+                'អ្នកចូលរួម ACTIVE: ' +
+                S.pool.length +
+                ' នាក់ | អាចចាប់បាន: ' +
+                getEligiblePool().length +
+                ' នាក់ | កាលបរិច្ឆេទ: ' +
+                S.poolDate
+            );
+
+            render();
+
+            if (S.pool.length === 0) {
+                say('ថ្ងៃនេះមិនមានអ្នកចូលរួម ACTIVE ទេ');
+
+            } else {
+                say(
+                    'បានទាញយកអ្នកចូលរួម ' +
+                    S.pool.length +
+                    ' នាក់'
+                );
+            }
+
+        } catch (error) {
+            console.error(
+                'Google Sheets response error:',
+                error
+            );
+
+            poolReady = false;
+
+            updatePoolStatus(
+                'ទិន្នន័យមិនត្រឹមត្រូវ។ សូមពិនិត្យ Google Sheets API។'
+            );
+
+            render();
+
+        } finally {
+            cleanup();
+        }
+    };
+
+    const url = new URL(GOOGLE_SHEET_API);
+
+    url.searchParams.set(
+        'action',
+        'getActiveQrCodes'
+    );
+
+    url.searchParams.set(
+        'callback',
+        callbackName
+    );
+
+    url.searchParams.set(
+        '_',
+        Date.now()
+    );
+
+    script.src = url.toString();
+
+    script.onerror = () => {
+        fail(
+            'មានបញ្ហាក្នុងការទាញយកទិន្នន័យពី Google Sheets។'
+        );
+    };
+
+    document.head.appendChild(script);
+}
+
+/* =========================================================
+   RANDOM NUMBER GENERATOR
+========================================================= */
+
+function rand(max) {
+    if (!Number.isSafeInteger(max) || max <= 0) {
+        throw new Error('Invalid random range');
+    }
+
+    const array = new Uint32Array(1);
+
+    const range = 4294967296;
+    const limit = Math.floor(range / max) * max;
+
+    do {
+        crypto.getRandomValues(array);
+    } while (array[0] >= limit);
+
+    return array[0] % max;
+}
+
+/* =========================================================
+   CREATE ALL TABS
+========================================================= */
+
+T.forEach((item, index) => {
+    const button = document.createElement('button');
+
+    button.className = 'a tab';
+    button.textContent = item.tab;
+    button.title = `${item.tab} [${index + 1}]`;
+
+    button.style.left =
+        (TAB_START + index * (TAB_WIDTH + TAB_GAP)) +
+        'px';
+
+    $('tabs').appendChild(button);
+
+    button.onclick = () => show(index);
+});
+
+/* =========================================================
+   RENDER PAGE
+========================================================= */
+
+function render(highlightIndex) {
+    $('home').style.display =
+        cur < 0 ? 'flex' : 'none';
+
+    $('page').style.display =
+        cur < 0 ? 'none' : 'block';
+
+    [...$('tabs').children].forEach((button, index) => {
+        button.classList.toggle(
+            'on',
+            index === cur
+        );
+    });
+
+    if (cur < 0) {
+        $('checkbox').style.display = 'none';
+        $('prize289Label').style.display = 'none';
+        $('drawStatus').style.display = 'none';
+        $('clear').style.display = 'none';
+
+        $('play').style.display = 'flex';
+        $('nextSpin').style.display = 'none';
+
+        return;
+    }
+
+    const prize = T[cur];
+    const winners = S.won[cur] || [];
+    const total = getPrizeTotal(prize);
+
+    renderPrize289Progress(prize, winners.length);
+
+    if (prize.id === 'PRIZE_289') {
+        place($('title'), 19, 295, 889, 100);
+    } else {
+        place($('title'), 19, 262, 889, 180);
+    }
+
+    const batchStart = getDisplayBatchStart(
+        prize,
+        winners.length
+    );
+
+    const visibleWinners = winners.slice(
+        batchStart,
+        batchStart + prize.slots.length
+    );
+
+    $('title').innerHTML = prize.title;
+    $('title').style.fontSize = prize.size + 'px';
+
+    const cards = $('cards');
+    cards.innerHTML = '';
+
+    /* Prize labels */
+    (prize.labels || []).forEach(([y, text]) => {
+        const label = document.createElement('div');
+
+        label.className = 'a';
+        label.textContent = text;
+
+        place(label, 19, y, 1883, 100);
+
+        label.style.fontSize = '72px';
+
+        cards.appendChild(label);
+    });
+
+    /* Winner cards */
+    prize.slots.forEach(
+        ([x, y, width, height, fontSize], index) => {
+            const card = document.createElement('div');
+
+            card.className = 'a red card';
+
+            if (
+                highlightIndex !== undefined &&
+                index === highlightIndex
+            ) {
+                card.classList.add('new');
+            }
+
+            place(card, x, y, width, height);
+
+            const winner =
+                visibleWinners[index] || '0000';
+
+            card.textContent = winner.replace('FS27-', '');
+
+            card.style.fontSize =
+                Math.min(
+                    fontSize,
+                    width * 3 / Math.max(winner.length, 4)
+                ) + 'px';
+
+            /*
+               Final PRIZE_289 round contains 39 winners.
+               Hide the remaining 11 unused slots.
+            */
+            if (
+                prize.id === 'PRIZE_289' &&
+                batchStart === 250 &&
+                index >= 39
+            ) {
+                card.style.display = 'none';
+            }
+
+            cards.appendChild(card);
+        }
+    );
+
+    const latestWinner = winners.length
+        ? winners[winners.length - 1]
+        : '0000';
+
+    $('reel').textContent = full(latestWinner);
+
+    /* PRIZE STATUS */
+    const prize289Label = $('prize289Label');
+    const drawStatus = $('drawStatus');
+
+    if (prize.id === 'PRIZE_289') {
+        const completedSpins = getCompletedBatchCount(
+            prize,
+            winners.length
+        );
+
+        const currentSpin = getSpinNumber(
+            prize,
+            winners.length
+        );
+
+        const nextBatch = getNextBatchCount(
+            prize,
+            winners.length
+        );
+
+        const totalSpins = getBatchSizes(prize).length;
+
+        if (winners.length === total) {
+            prize289Label.textContent =
+                `បានបញ្ចប់ទាំង ${totalSpins} ជុំ`;
+
+        } else if (isWaitingForNextSpin()) {
+            prize289Label.textContent =
+                `ជុំទី ${completedSpins} បានបញ្ចប់ | ` +
+                `ត្រៀមជុំទី ${currentSpin} (${nextBatch} នាក់)`;
+
+        } else {
+            prize289Label.textContent =
+                `ជុំទី ${currentSpin} | ចំនួន ${nextBatch} នាក់`;
+        }
+
+        prize289Label.style.display = 'flex';
+        drawStatus.style.display = 'none';
+
+    } else {
+        prize289Label.textContent = '';
+        prize289Label.style.display = 'none';
+
+        drawStatus.textContent =
+            `ចាប់បាន ${winners.length} / ${total} នាក់`;
+
+        drawStatus.style.display = 'block';
+    }
+
+    /* DRAW BUTTONS */
+    const waitingForNext = isWaitingForNextSpin();
+
+    $('play').style.display =
+        waitingForNext ? 'none' : 'flex';
+
+    $('nextSpin').style.display =
+        waitingForNext ? 'flex' : 'none';
+
+    /* Reset only for HOUSE and LUCKY */
+    $('clear').style.display =
+        ['HOUSE', 'LUCKY'].includes(prize.id) ? 'flex' : 'none';
+
+    const eligibleCount = getEligiblePool().length;
+
+    $('play').disabled =
+        busy ||
+        !poolReady ||
+        eligibleCount < getNextBatchCount(prize, winners.length) ||
+        winners.length >= total;
+
+    $('nextSpin').disabled =
+        busy ||
+        !poolReady ||
+        eligibleCount < getNextBatchCount(prize, winners.length);
+
+    $('clear').disabled =
+        busy ||
+        winners.length === 0 ||
+        !['HOUSE', 'LUCKY'].includes(prize.id);
+}
+
+/* =========================================================
+   PAGE NAVIGATION
+========================================================= */
+
+function show(index) {
+    if (busy) return;
+
+    if (index !== cur) {
+        nextSpinApproved = false;
+    }
+
+    cur = index;
+
+    $('menu').classList.remove('open');
+
+    render();
+}
+
+/* =========================================================
+   NEXT SPIN BUTTON
+========================================================= */
+
+$('nextSpin').onclick = () => {
+    if (busy || cur < 0) return;
+
+    const prize = T[cur];
+
+    if (prize.id !== 'PRIZE_289') return;
+
+    if (!poolReady) {
+        say('សូមទាញយកទិន្នន័យពី Google Sheets ជាមុនសិន');
+        return;
+    }
+
+    const winners = S.won[cur];
+    const total = getPrizeTotal(prize);
+
+    if (winners.length >= total) {
+        say('បានចាប់រង្វាន់គ្រប់ 289 នាក់រួចរាល់ហើយ');
+        return;
+    }
+
+    if (!isWaitingForNextSpin()) {
+        say('សូមបញ្ចប់ជុំបច្ចុប្បន្នជាមុនសិន');
+        return;
+    }
+
+    const eligibleCount = getEligiblePool().length;
+    const nextBatch = getNextBatchCount(prize, winners.length);
+
+    if (eligibleCount < nextBatch) {
+        say(
+            `អ្នកចូលរួមដែលមិនទាន់ឈ្នះនៅសល់ ${eligibleCount} នាក់។ ` +
+            `ត្រូវការ ${nextBatch} នាក់។`
+        );
+
+        return;
+    }
+
+    nextSpinApproved = true;
+
+    render();
+};
+
+/* =========================================================
+   DRAW WINNERS
+========================================================= */
+
+async function draw() {
+    if (busy || cur < 0) return;
+
+    if (!poolReady) {
+        say('សូមទាញយកទិន្នន័យពី Google Sheets ជាមុនសិន');
+        return;
+    }
+
+    const prizeIndex = cur;
+    const prize = T[prizeIndex];
+    const total = getPrizeTotal(prize);
+
+    const winners = S.won[prizeIndex];
+
+    if (winners.length >= total) {
+        say('បានចាប់រង្វាន់ប្រភេទនេះរួចរាល់ហើយ');
+        return;
+    }
+
+    if (
+        prize.id === 'PRIZE_289' &&
+        isWaitingForNextSpin()
+    ) {
+        say('សូមចុចប៊ូតុង ជុំបន្ទាប់ មុនចាប់រង្វាន់ជុំថ្មី');
+        return;
+    }
+
+    const batchCount = getNextBatchCount(
+        prize,
+        winners.length
+    );
+
+    if (batchCount <= 0) {
+        say('បានចាប់រង្វាន់រួចរាល់ហើយ');
+        return;
+    }
+
+    /*
+       IMPORTANT:
+       Always calculate the eligible pool immediately
+       before starting a draw.
+
+       This excludes winners from ALL prize categories
+       and all previously completed rounds.
+    */
+    const eligiblePool = getEligiblePool();
+
+    if (eligiblePool.length < batchCount) {
+        say(
+            `អ្នកចូលរួមដែលមិនទាន់ឈ្នះនៅសល់ ${eligiblePool.length} នាក់។ ` +
+            `ត្រូវការ ${batchCount} នាក់។`
+        );
+
+        render();
+        return;
+    }
+
+    if (prize.id === 'PRIZE_289') {
+        nextSpinApproved = false;
+    }
+
+    busy = true;
+
+    const currentSession = ++drawSessionId;
+
+    render();
+
+    try {
+        /*
+           Create a separate copy for random selection.
+           Each selected participant is removed immediately,
+           so there can be no duplicates in this batch.
+        */
+        const available = [...eligiblePool];
+        const selected = [];
+
+        for (let i = 0; i < batchCount; i++) {
+            const index = rand(available.length);
+
+            selected.push(
+                available.splice(index, 1)[0]
+            );
+        }
+
+        /*
+           Validate selected winners before animation.
+        */
+        if (new Set(selected).size !== selected.length) {
+            throw new Error('Duplicate selected winner');
+        }
+
+        const usedBeforeDraw = getUsedWinnerCodes();
+
+        for (const code of selected) {
+            if (usedBeforeDraw.has(code)) {
+                throw new Error(
+                    'Previously selected winner detected: ' + code
+                );
+            }
+        }
+
+        const spins = batchCount > 12 ? 8 : 18;
+
+        for (let i = 0; i < selected.length; i++) {
+            if (currentSession !== drawSessionId) {
+                throw new Error('Draw session changed');
+            }
+
+            /*
+               Rolling animation uses ONLY eligible participants.
+
+               Previously selected winners are not included in
+               this animation because they are removed from the
+               eligible pool after each saved result.
+            */
+            const currentEligiblePool = getEligiblePool();
+
+            if (currentEligiblePool.length === 0) {
+                throw new Error('No eligible participants remain');
+            }
+
+            for (let k = 0; k < spins; k++) {
+                const rollingIndex = rand(
+                    currentEligiblePool.length
+                );
+
+                $('reel').textContent = full(
+                    currentEligiblePool[rollingIndex]
+                );
+
+                await wait(45);
+            }
+
+            const winner = normalizeCode(selected[i]);
+
+            /*
+               Final eligibility check immediately before saving.
+               This protects against accidentally saving an old winner.
+            */
+            if (!isEligibleWinner(winner)) {
+                throw new Error(
+                    'Winner is no longer eligible: ' + winner
+                );
+            }
+
+            /*
+               Additional check against this prize's current results.
+            */
+            if (S.won.some(list => list.includes(winner))) {
+                throw new Error(
+                    'Duplicate winner detected before save: ' + winner
+                );
+            }
+
+            /*
+               Save exactly one winner at a time.
+               This makes recovery safer if the browser closes
+               during a large draw.
+            */
+            S.won[prizeIndex].push(winner);
+
+            if (!save()) {
+                S.won[prizeIndex].pop();
+
+                throw new Error(
+                    'Failed to save winner: ' + winner
+                );
+            }
+
+            /*
+               Calculate the displayed position in the current batch.
+            */
+            const displayBatchStart = getDisplayBatchStart(
+                prize,
+                S.won[prizeIndex].length
+            );
+
+            const visibleIndex =
+                S.won[prizeIndex].length -
+                1 -
+                displayBatchStart;
+
+            render(visibleIndex);
+
+            await wait(250);
+        }
+
+        /*
+           Final integrity check.
+        */
+        validateAllWinners();
+
+        if (window.confetti) {
+            confetti({
+                particleCount: 200,
+                spread: 100,
+                origin: { y: .6 }
+            });
+        }
+
+        if (prize.id === 'PRIZE_289') {
+            render();
+
+        } else {
+            say('ចាប់រង្វាន់បានជោគជ័យ!');
+        }
+
+    } catch (error) {
+        console.error('Draw error:', error);
+
+        say(
+            'មានបញ្ហាក្នុងការចាប់រង្វាន់។ សូមពិនិត្យលទ្ធផលមុនបន្ត។'
+        );
+
+    } finally {
+        busy = false;
+
+        render();
+    }
+}
+
+$('play').onclick = draw;
+
+/* =========================================================
+   HOME AND MENU
+========================================================= */
+
+$('homeLink').onclick = () => show(-1);
+
+$('menuBtn').onclick = () => {
+    $('menu').classList.toggle('open');
+};
+
+$('refreshPool').onclick = () => {
+    if (busy || poolLoading) return;
+
+    loadActiveQrCodes();
+};
+
+/* =========================================================
+   FULLSCREEN
+========================================================= */
+
+$('full').onclick = async () => {
+    try {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else {
+            await document.documentElement.requestFullscreen();
+        }
+
+    } catch (error) {
+        console.error('Fullscreen error:', error);
+        say('មិនអាចបើក Full Screen បានទេ');
+    }
+};
+
+/* =========================================================
+   CLEAR CURRENT CATEGORY
+   Only HOUSE and LUCKY
+========================================================= */
+
+$('clear').onclick = () => {
+    if (busy || cur < 0) return;
+
+    const prize = T[cur];
+
+    if (!['HOUSE', 'LUCKY'].includes(prize.id)) {
+        return;
+    }
+
+    if (S.won[cur].length === 0) return;
+
+    const previousWinners = [...S.won[cur]];
+
+    S.won[cur] = [];
+    nextSpinApproved = false;
+
+    if (!save()) {
+        S.won[cur] = previousWinners;
+        render();
+        return;
+    }
+
+    render();
+
+    say('បានលុបលទ្ធផលផ្ទាំងនេះ');
+};
+
+/* =========================================================
+   RESET ALL WINNERS
+========================================================= */
+
+$('reset').onclick = () => {
+    if (busy) return;
+
+    const previousWinners = S.won.map(
+        winners => [...winners]
+    );
+
+    S.won = T.map(() => []);
+    nextSpinApproved = false;
+
+    if (!save()) {
+        S.won = previousWinners;
+        render();
+        return;
+    }
+
+    render();
+
+    $('menu').classList.remove('open');
+
+    say('បានលុបលទ្ធផលទាំងអស់');
+};
+
+/* =========================================================
+   EXPORT EXCEL
+========================================================= */
+
+$('excel').onclick = () => {
+    if (!window.XLSX) {
+        say('កំពុងផ្ទុកកម្មវិធី Excel សូមព្យាយាមម្តងទៀត');
+        return;
+    }
+
+    const rows = [
+        ['ល.រ', 'ប្រភេទរង្វាន់', 'ជុំទី', 'លេខសំណាង']
+    ];
+
+    let index = 1;
+
+    S.won.forEach((winners, prizeIndex) => {
+        const prize = T[prizeIndex];
+
+        winners.forEach((winner, winnerIndex) => {
+            const spinNumber = getWinnerRound(
+                prize,
+                winnerIndex + 1
+            );
+
+            rows.push([
+                index++,
+                prize.tab,
+                spinNumber,
+                full(winner)
+            ]);
+        });
+    });
+
+    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+
+    worksheet['!cols'] = [
+        { wch: 8 },
+        { wch: 30 },
+        { wch: 12 },
+        { wch: 18 }
+    ];
+
+    worksheet['!autofilter'] = {
+        ref: `A1:D${Math.max(rows.length, 2)}`
+    };
+
+    const summaryRows = [
+        [
+            'ប្រភេទរង្វាន់',
+            'ចំនួនរង្វាន់សរុប',
+            'បានចាប់រួច',
+            'នៅសល់'
+        ]
+    ];
+
+    T.forEach((prize, prizeIndex) => {
+        const total = getPrizeTotal(prize);
+        const drawn = S.won[prizeIndex].length;
+
+        summaryRows.push([
+            prize.tab,
+            total,
+            drawn,
+            Math.max(0, total - drawn)
+        ]);
+    });
+
+    const totalWinners = S.won.flat().length;
+
+    summaryRows.push([]);
+
+    summaryRows.push([
+        'អ្នកចូលរួម ACTIVE',
+        S.pool.length,
+        totalWinners,
+        getEligiblePool().length
+    ]);
+
+    const summarySheet = XLSX.utils.aoa_to_sheet(
+        summaryRows
+    );
+
+    summarySheet['!cols'] = [
+        { wch: 26 },
+        { wch: 18 },
+        { wch: 15 },
+        { wch: 15 }
+    ];
+
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        'លទ្ធផលអ្នកឈ្នះ'
+    );
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        summarySheet,
+        'សង្ខេប'
+    );
+
+    XLSX.writeFile(
+        workbook,
+        'lucky_draw_2027.xlsx'
+    );
+
+    say('បានទាញយកឯកសារ Excel រួចរាល់');
+};
+
+/* =========================================================
+   KEYBOARD SHORTCUTS
+========================================================= */
+
+document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        key === 's'
+    ) {
+        event.preventDefault();
+        $('refreshPool').click();
+        return;
+    }
+
+    if (event.key === 'Escape') {
+        $('menu').classList.remove('open');
+        return;
+    }
+
+    if (
+        event.target.tagName === 'TEXTAREA' ||
+        event.target.tagName === 'INPUT' ||
+        event.target.isContentEditable
+    ) {
+        return;
+    }
+
+    if (event.key >= '1' && event.key <= '8') {
+        event.preventDefault();
+        show(Number(event.key) - 1);
+
+    } else if (key === '0' || key === 'h') {
+        event.preventDefault();
+        $('homeLink').click();
+
+    } else if (
+        event.code === 'Space' ||
+        event.key === 'Enter'
+    ) {
+        if (
+            cur >= 0 &&
+            !$('menu').classList.contains('open')
+        ) {
+            event.preventDefault();
+
+            if (isWaitingForNextSpin()) {
+                $('nextSpin').click();
+            } else {
+                $('play').click();
+            }
+        }
+
+    } else if (key === 'm') {
+        event.preventDefault();
+        $('menuBtn').click();
+
+    } else if (key === 'f') {
+        event.preventDefault();
+        $('full').click();
+
+    } else if (key === 'e') {
+        event.preventDefault();
+        $('excel').click();
+
+    } else if (
+        event.key === 'Delete' ||
+        event.key === 'Backspace'
+    ) {
+        event.preventDefault();
+
+        if (event.shiftKey) {
+            $('reset').click();
+        } else {
+            $('clear').click();
+        }
+    }
+});
+
+/* =========================================================
+   RESPONSIVE STAGE
+========================================================= */
+
+function fit() {
+    const scale = Math.min(
+        window.innerWidth / 1920,
+        window.innerHeight / 1080
+    );
+
+    $('stage').style.transform =
+        `translate(
+            ${(window.innerWidth - 1920 * scale) / 2}px,
+            ${(window.innerHeight - 1080 * scale) / 2}px
+        ) scale(${scale})`;
+}
+
+window.addEventListener('resize', fit);
+
+/* =========================================================
+   INITIALIZE
+========================================================= */
+
+fit();
+
+render();
+
+loadActiveQrCodes();
+
+</script>
+</body>
+</html>

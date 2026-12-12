@@ -3,14 +3,28 @@
 <html lang="km">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
 <title>កម្មវិធីផ្តល់សំណាង 2027</title>
+
+<!-- PWA / iOS support -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lucky Draw 2027">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#970c14">
 
 <style>
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
 }
 
 body {
@@ -21,6 +35,15 @@ body {
     font-stretch: 75%;
     color: #970c14;
     height: 100vh;
+    height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
 }
 
 #stage {
@@ -332,10 +355,34 @@ button:disabled {
     border: 4px solid #ffdf8a;
     padding: 10px;
 }
+
+/* Fullscreen button status */
+#full {
+    transition: opacity .2s ease;
+}
+
+#full:active {
+    opacity: .7;
+}
+
+/* iOS standalone safe areas */
+@supports (padding: env(safe-area-inset-top)) {
+    body {
+        padding-top: env(safe-area-inset-top);
+    }
+}
+
+/* Prevent accidental selection */
+#stage,
+#stage button {
+    -webkit-user-select: none;
+    user-select: none;
+}
 </style>
 </head>
 
 <body>
+
 <div id="stage">
 
     <div class="a red" id="head">
@@ -362,25 +409,19 @@ button:disabled {
         <div class="a" id="prize289Label"></div>
         <div class="a red" id="reel">FS27-0000</div>
 
-        <button
-            class="a"
-            id="clear"
+        <button class="a" id="clear"
             aria-label="Reset current results"
             title="លុបលទ្ធផលផ្ទាំងនេះ [Del]">
             ↻
         </button>
 
-        <button
-            class="a"
-            id="play"
+        <button class="a" id="play"
             aria-label="ចាប់រង្វាន់"
             title="ចាប់រង្វាន់ [Space ឬ Enter]"
             disabled>
         </button>
 
-        <button
-            class="a"
-            id="nextSpin"
+        <button class="a" id="nextSpin"
             aria-label="ជុំបន្ទាប់"
             title="ចាប់ផ្តើមជុំបន្ទាប់">
             ជុំ<br>បន្ទាប់
@@ -417,6 +458,7 @@ button:disabled {
     </div>
 
     <div class="a red" id="msg"></div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -594,12 +636,6 @@ function full(value) {
    WINNER VALIDATION
 ========================================================= */
 
-/*
-   Return a Set containing every previous winner
-   from every prize category.
-
-   This is the main duplicate-prevention function.
-*/
 function getUsedWinnerCodes() {
     const used = new Set();
 
@@ -607,21 +643,13 @@ function getUsedWinnerCodes() {
         winners.forEach(value => {
             const code = normalizeCode(value);
 
-            if (code) {
-                used.add(code);
-            }
+            if (code) used.add(code);
         });
     });
 
     return used;
 }
 
-/*
-   Only participants who have NEVER won are eligible.
-
-   This applies globally across all prize categories
-   and all rounds.
-*/
 function getEligiblePool() {
     const used = getUsedWinnerCodes();
 
@@ -633,9 +661,6 @@ function getEligiblePool() {
     )];
 }
 
-/*
-   Check whether a participant is still eligible.
-*/
 function isEligibleWinner(code) {
     const normalized = normalizeCode(code);
 
@@ -649,9 +674,6 @@ function isEligibleWinner(code) {
     );
 }
 
-/*
-   Validate that no duplicate winners exist anywhere.
-*/
 function validateAllWinners() {
     const used = new Set();
 
@@ -693,9 +715,7 @@ function getCurrentBatchIndex(prize, winnerCount) {
     for (let i = 0; i < batches.length; i++) {
         accumulated += batches[i];
 
-        if (winnerCount < accumulated) {
-            return i;
-        }
+        if (winnerCount < accumulated) return i;
     }
 
     return batches.length;
@@ -749,13 +769,6 @@ function getSpinNumber(prize, winnerCount) {
     return getCurrentBatchIndex(prize, winnerCount) + 1;
 }
 
-/*
-   Return the correct round for an individual winner.
-
-   Important:
-   The last winner of round 1 must remain round 1.
-   Do not use getSpinNumber() for this Excel calculation.
-*/
 function getWinnerRound(prize, oneBasedWinnerPosition) {
     const batches = getBatchSizes(prize);
     let accumulated = 0;
@@ -846,7 +859,6 @@ function renderPrize289Progress(prize, winnerCount) {
         if (index < currentRound) {
             status = 'completed';
             icon = '✓';
-
         } else if (index === currentRound) {
             status = 'active';
             icon = '●';
@@ -900,10 +912,6 @@ function loadLocalData() {
 
         S.poolDate = String(saved.poolDate || '');
 
-        /*
-           Remove duplicates globally.
-           The first recorded winner is retained.
-        */
         const used = new Set();
 
         S.won = S.won.map(winners => {
@@ -956,7 +964,7 @@ function say(message) {
 
     say.timer = setTimeout(() => {
         $('msg').style.display = 'none';
-    }, 3500);
+    }, 5000);
 }
 
 function wait(ms) {
@@ -987,7 +995,6 @@ function loadActiveQrCodes() {
         updatePoolStatus(
             'សូមកំណត់ GOOGLE_SHEET_API ជាមុនសិន។'
         );
-
         return;
     }
 
@@ -1064,11 +1071,6 @@ function loadActiveQrCodes() {
 
             S.poolDate = String(response.date);
 
-            /*
-               Preserve all existing winners.
-               Refreshing the participant list must never
-               make a previous winner eligible again.
-            */
             validateAllWinners();
 
             if (!save()) {
@@ -1090,7 +1092,6 @@ function loadActiveQrCodes() {
 
             if (S.pool.length === 0) {
                 say('ថ្ងៃនេះមិនមានអ្នកចូលរួម ACTIVE ទេ');
-
             } else {
                 say(
                     'បានទាញយកអ្នកចូលរួម ' +
@@ -1120,20 +1121,9 @@ function loadActiveQrCodes() {
 
     const url = new URL(GOOGLE_SHEET_API);
 
-    url.searchParams.set(
-        'action',
-        'getActiveQrCodes'
-    );
-
-    url.searchParams.set(
-        'callback',
-        callbackName
-    );
-
-    url.searchParams.set(
-        '_',
-        Date.now()
-    );
+    url.searchParams.set('action', 'getActiveQrCodes');
+    url.searchParams.set('callback', callbackName);
+    url.searchParams.set('_', Date.now());
 
     script.src = url.toString();
 
@@ -1199,10 +1189,7 @@ function render(highlightIndex) {
         cur < 0 ? 'none' : 'block';
 
     [...$('tabs').children].forEach((button, index) => {
-        button.classList.toggle(
-            'on',
-            index === cur
-        );
+        button.classList.toggle('on', index === cur);
     });
 
     if (cur < 0) {
@@ -1245,7 +1232,6 @@ function render(highlightIndex) {
     const cards = $('cards');
     cards.innerHTML = '';
 
-    /* Prize labels */
     (prize.labels || []).forEach(([y, text]) => {
         const label = document.createElement('div');
 
@@ -1259,7 +1245,6 @@ function render(highlightIndex) {
         cards.appendChild(label);
     });
 
-    /* Winner cards */
     prize.slots.forEach(
         ([x, y, width, height, fontSize], index) => {
             const card = document.createElement('div');
@@ -1286,10 +1271,6 @@ function render(highlightIndex) {
                     width * 3 / Math.max(winner.length, 4)
                 ) + 'px';
 
-            /*
-               Final PRIZE_289 round contains 39 winners.
-               Hide the remaining 11 unused slots.
-            */
             if (
                 prize.id === 'PRIZE_289' &&
                 batchStart === 250 &&
@@ -1308,7 +1289,6 @@ function render(highlightIndex) {
 
     $('reel').textContent = full(latestWinner);
 
-    /* PRIZE STATUS */
     const prize289Label = $('prize289Label');
     const drawStatus = $('drawStatus');
 
@@ -1357,7 +1337,6 @@ function render(highlightIndex) {
         drawStatus.style.display = 'block';
     }
 
-    /* DRAW BUTTONS */
     const waitingForNext = isWaitingForNextSpin();
 
     $('play').style.display =
@@ -1366,7 +1345,6 @@ function render(highlightIndex) {
     $('nextSpin').style.display =
         waitingForNext ? 'flex' : 'none';
 
-    /* Reset only for HOUSE and LUCKY */
     $('clear').style.display =
         ['HOUSE', 'LUCKY'].includes(prize.id) ? 'flex' : 'none';
 
@@ -1494,14 +1472,6 @@ async function draw() {
         return;
     }
 
-    /*
-       IMPORTANT:
-       Always calculate the eligible pool immediately
-       before starting a draw.
-
-       This excludes winners from ALL prize categories
-       and all previously completed rounds.
-    */
     const eligiblePool = getEligiblePool();
 
     if (eligiblePool.length < batchCount) {
@@ -1525,11 +1495,6 @@ async function draw() {
     render();
 
     try {
-        /*
-           Create a separate copy for random selection.
-           Each selected participant is removed immediately,
-           so there can be no duplicates in this batch.
-        */
         const available = [...eligiblePool];
         const selected = [];
 
@@ -1541,9 +1506,6 @@ async function draw() {
             );
         }
 
-        /*
-           Validate selected winners before animation.
-        */
         if (new Set(selected).size !== selected.length) {
             throw new Error('Duplicate selected winner');
         }
@@ -1565,13 +1527,6 @@ async function draw() {
                 throw new Error('Draw session changed');
             }
 
-            /*
-               Rolling animation uses ONLY eligible participants.
-
-               Previously selected winners are not included in
-               this animation because they are removed from the
-               eligible pool after each saved result.
-            */
             const currentEligiblePool = getEligiblePool();
 
             if (currentEligiblePool.length === 0) {
@@ -1592,30 +1547,18 @@ async function draw() {
 
             const winner = normalizeCode(selected[i]);
 
-            /*
-               Final eligibility check immediately before saving.
-               This protects against accidentally saving an old winner.
-            */
             if (!isEligibleWinner(winner)) {
                 throw new Error(
                     'Winner is no longer eligible: ' + winner
                 );
             }
 
-            /*
-               Additional check against this prize's current results.
-            */
             if (S.won.some(list => list.includes(winner))) {
                 throw new Error(
                     'Duplicate winner detected before save: ' + winner
                 );
             }
 
-            /*
-               Save exactly one winner at a time.
-               This makes recovery safer if the browser closes
-               during a large draw.
-            */
             S.won[prizeIndex].push(winner);
 
             if (!save()) {
@@ -1626,9 +1569,6 @@ async function draw() {
                 );
             }
 
-            /*
-               Calculate the displayed position in the current batch.
-            */
             const displayBatchStart = getDisplayBatchStart(
                 prize,
                 S.won[prizeIndex].length
@@ -1644,9 +1584,6 @@ async function draw() {
             await wait(250);
         }
 
-        /*
-           Final integrity check.
-        */
         validateAllWinners();
 
         if (window.confetti) {
@@ -1659,7 +1596,6 @@ async function draw() {
 
         if (prize.id === 'PRIZE_289') {
             render();
-
         } else {
             say('ចាប់រង្វាន់បានជោគជ័យ!');
         }
@@ -1697,21 +1633,224 @@ $('refreshPool').onclick = () => {
 };
 
 /* =========================================================
-   FULLSCREEN
+   UNIVERSAL FULLSCREEN MANAGER
+   Chrome / Safari / Android / iOS
 ========================================================= */
 
-$('full').onclick = async () => {
-    try {
-        if (document.fullscreenElement) {
-            await document.exitFullscreen();
-        } else {
-            await document.documentElement.requestFullscreen();
+const FullscreenManager = (() => {
+
+    const ua = navigator.userAgent;
+
+    const isIOS = (
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (
+            navigator.platform === 'MacIntel' &&
+            navigator.maxTouchPoints > 1
+        )
+    );
+
+    const isStandalone = () => (
+        window.navigator.standalone === true ||
+        window.matchMedia(
+            '(display-mode: standalone)'
+        ).matches
+    );
+
+    const getFullscreenElement = () => (
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        null
+    );
+
+    const supportsFullscreen = () => {
+        const element = document.documentElement;
+
+        return !!(
+            element.requestFullscreen ||
+            element.webkitRequestFullscreen
+        );
+    };
+
+    const isFullscreen = () => {
+        return !!getFullscreenElement();
+    };
+
+    function updateButton() {
+        const button = $('full');
+
+        if (!button) return;
+
+        if (isIOS && !isStandalone()) {
+            button.textContent =
+                'ដំឡើង App Mode (iPhone/iPad)';
+            return;
         }
 
-    } catch (error) {
-        console.error('Fullscreen error:', error);
-        say('មិនអាចបើក Full Screen បានទេ');
+        if (isStandalone()) {
+            button.textContent =
+                'បើកក្នុង App Mode ✓';
+            return;
+        }
+
+        button.textContent = isFullscreen()
+            ? 'ចេញពី Full Screen'
+            : 'ពេញអេក្រង់ (Full Screen) [F]';
     }
+
+    function showIOSInstructions() {
+        say(
+            'សូមចុច Share → Add to Home Screen → Add រួចបើកកម្មវិធីពី Home Screen'
+        );
+    }
+
+    async function enter() {
+
+        // iPhone/iPad browser limitation
+        if (isIOS && !isStandalone()) {
+            showIOSInstructions();
+            return false;
+        }
+
+        if (isFullscreen()) return true;
+
+        if (!supportsFullscreen()) {
+            say(
+                'Browser នេះមិនគាំទ្រ Full Screen ទេ'
+            );
+            return false;
+        }
+
+        try {
+            const element = document.documentElement;
+
+            if (element.requestFullscreen) {
+                await element.requestFullscreen();
+
+            } else if (element.webkitRequestFullscreen) {
+                element.webkitRequestFullscreen();
+            }
+
+            updateButton();
+
+            return true;
+
+        } catch (error) {
+            console.error(
+                'Fullscreen enter error:',
+                error
+            );
+
+            say(
+                'មិនអាចបើក Full Screen បានទេ'
+            );
+
+            return false;
+        }
+    }
+
+    async function exit() {
+
+        try {
+            if (document.exitFullscreen) {
+                await document.exitFullscreen();
+
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+
+            } else {
+                say(
+                    'Browser នេះមិនអាចចេញពី Full Screen តាមកម្មវិធីបានទេ'
+                );
+
+                return false;
+            }
+
+            updateButton();
+
+            return true;
+
+        } catch (error) {
+            console.error(
+                'Fullscreen exit error:',
+                error
+            );
+
+            return false;
+        }
+    }
+
+    async function toggle() {
+
+        if (isIOS && !isStandalone()) {
+            showIOSInstructions();
+            return;
+        }
+
+        if (isFullscreen()) {
+            await exit();
+        } else {
+            await enter();
+        }
+
+        updateButton();
+    }
+
+    function initialize() {
+
+        updateButton();
+
+        document.addEventListener(
+            'fullscreenchange',
+            updateButton
+        );
+
+        document.addEventListener(
+            'webkitfullscreenchange',
+            updateButton
+        );
+
+        window.addEventListener(
+            'pageshow',
+            updateButton
+        );
+
+        document.addEventListener(
+            'visibilitychange',
+            updateButton
+        );
+
+        const displayMode = window.matchMedia(
+            '(display-mode: standalone)'
+        );
+
+        if (displayMode.addEventListener) {
+            displayMode.addEventListener(
+                'change',
+                updateButton
+            );
+        } else if (displayMode.addListener) {
+            displayMode.addListener(updateButton);
+        }
+    }
+
+    return {
+        initialize,
+        enter,
+        exit,
+        toggle,
+        isFullscreen,
+        isStandalone,
+        isIOS
+    };
+
+})();
+
+/* Initialize fullscreen manager */
+FullscreenManager.initialize();
+
+/* Fullscreen button */
+$('full').onclick = () => {
+    FullscreenManager.toggle();
 };
 
 /* =========================================================
@@ -1983,6 +2122,10 @@ function fit() {
 }
 
 window.addEventListener('resize', fit);
+
+window.addEventListener('orientationchange', () => {
+    setTimeout(fit, 300);
+});
 
 /* =========================================================
    INITIALIZE
