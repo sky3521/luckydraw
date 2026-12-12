@@ -7,7 +7,6 @@
 
 <title>កម្មវិធីផ្តល់សំណាង 2027</title>
 
-<!-- PWA / iOS support -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lucky Draw 2027">
@@ -44,6 +43,15 @@ button {
     -webkit-appearance: none;
     appearance: none;
     touch-action: manipulation;
+    font: inherit;
+    font-stretch: inherit;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+}
+
+button:disabled {
+    cursor: not-allowed;
 }
 
 #stage {
@@ -60,18 +68,6 @@ button {
     justify-content: center;
     white-space: nowrap;
     text-align: center;
-}
-
-button {
-    font: inherit;
-    font-stretch: inherit;
-    border: 0;
-    cursor: pointer;
-    color: inherit;
-}
-
-button:disabled {
-    cursor: not-allowed;
 }
 
 .red {
@@ -356,7 +352,6 @@ button:disabled {
     padding: 10px;
 }
 
-/* Fullscreen button status */
 #full {
     transition: opacity .2s ease;
 }
@@ -365,14 +360,12 @@ button:disabled {
     opacity: .7;
 }
 
-/* iOS standalone safe areas */
 @supports (padding: env(safe-area-inset-top)) {
     body {
         padding-top: env(safe-area-inset-top);
     }
 }
 
-/* Prevent accidental selection */
 #stage,
 #stage button {
     -webkit-user-select: none;
@@ -482,6 +475,26 @@ const row = (xs, y, w, h, f) =>
     xs.map(x => [x, y, w, h, f]);
 
 /* =========================================================
+   SLOW ANIMATION CONFIGURATION
+========================================================= */
+
+const DRAW_ANIMATION = {
+    HOUSE: {
+        duration: 30000,
+        minInterval: 100,
+        maxInterval: 1000,
+        easing: 3.2
+    },
+
+    LUCKY: {
+        duration: 30000,
+        minInterval: 100,
+        maxInterval: 1000,
+        easing: 3.5
+    }
+};
+
+/* =========================================================
    PRIZE CONFIGURATION
 ========================================================= */
 
@@ -568,7 +581,6 @@ const T = [
         tab: 'រៀបហុងស៊ុយផ្ទះ',
         title: 'រៀបហុងស៊ុយផ្ទះ ចំនួន 1នាក់',
         size: 78,
-        duration: 300,
         slots: [
             [565, 581, 791, 270, 180]
         ]
@@ -578,7 +590,6 @@ const T = [
         tab: 'សំណាងធំ',
         title: 'សំណាងធំ',
         size: 112,
-        duration: 300,
         slots: [
             [565, 529, 791, 270, 180]
         ],
@@ -608,7 +619,6 @@ let poolReady = false;
 let poolLoading = false;
 let poolRequestId = 0;
 let nextSpinApproved = false;
-
 let drawSessionId = 0;
 
 /* =========================================================
@@ -644,7 +654,6 @@ function getUsedWinnerCodes() {
     S.won.forEach(winners => {
         winners.forEach(value => {
             const code = normalizeCode(value);
-
             if (code) used.add(code);
         });
     });
@@ -1034,11 +1043,8 @@ function loadActiveQrCodes() {
 
     function fail(message) {
         cleanup();
-
         poolReady = false;
-
         updatePoolStatus(message);
-
         render();
     }
 
@@ -1070,7 +1076,6 @@ function loadActiveQrCodes() {
                 .filter(Boolean);
 
             S.pool = [...new Set(codes)];
-
             S.poolDate = String(response.date);
 
             validateAllWinners();
@@ -1232,8 +1237,7 @@ function render(highlightIndex) {
     $('title').style.fontSize = prize.size + 'px';
 
     const cards = $('cards');
-    cards.innerHTML = '';
-
+    cards.replaceChildren();
     (prize.labels || []).forEach(([y, text]) => {
         const label = document.createElement('div');
 
@@ -1424,7 +1428,6 @@ $('nextSpin').onclick = () => {
             `អ្នកចូលរួមដែលមិនទាន់ឈ្នះនៅសល់ ${eligibleCount} នាក់។ ` +
             `ត្រូវការ ${nextBatch} នាក់។`
         );
-
         return;
     }
 
@@ -1433,6 +1436,106 @@ $('nextSpin').onclick = () => {
     render();
 };
 
+/* =========================================================
+   GRADUAL SLOWDOWN ANIMATION
+   HOUSE AND LUCKY
+========================================================= */
+
+async function animateWinner(
+    prize,
+    winner,
+    currentSession,
+    slotIndex
+) {
+    const config = DRAW_ANIMATION[prize.id];
+
+    if (!config) return;
+
+    const reel = $('reel');
+    const cards = $('cards');
+
+    let spinningCard = null;
+
+    const startTime = performance.now();
+
+    try {
+        if (prize.slots[slotIndex]) {
+            const [x, y, width, height, fontSize] =
+                prize.slots[slotIndex];
+
+            spinningCard = document.createElement('div');
+            spinningCard.className = 'a red card';
+
+            place(spinningCard, x, y, width, height);
+
+            spinningCard.style.fontSize =
+                Math.min(fontSize, width * 3 / 4) + 'px';
+
+            cards.appendChild(spinningCard);
+        }
+
+        while (true) {
+            if (currentSession !== drawSessionId) {
+                throw new Error('Draw session changed');
+            }
+
+            const elapsed = performance.now() - startTime;
+
+            const progress = Math.min(
+                elapsed / config.duration,
+                1
+            );
+
+            if (progress >= 1) break;
+
+            const eased =
+                1 - Math.pow(1 - progress, config.easing);
+
+            const interval =
+                config.minInterval +
+                (config.maxInterval - config.minInterval) * eased;
+
+            const eligible = getEligiblePool();
+
+            if (eligible.length === 0) {
+                throw new Error('No eligible participants remain');
+            }
+
+            const randomCode = eligible[rand(eligible.length)];
+
+            reel.textContent = full(randomCode);
+
+            if (spinningCard) {
+                spinningCard.textContent =
+                    randomCode.replace('FS27-', '');
+            }
+
+            await wait(interval);
+        }
+
+        if (currentSession !== drawSessionId) {
+            throw new Error('Draw session changed');
+        }
+
+        reel.textContent = full(winner);
+
+        if (spinningCard) {
+            spinningCard.textContent =
+                winner.replace('FS27-', '');
+
+            spinningCard.classList.add('new');
+        }
+
+        await wait(700);
+
+    } finally {
+        // Always remove temporary card before final rendering.
+        if (spinningCard) {
+            spinningCard.remove();
+            spinningCard = null;
+        }
+    }
+}
 /* =========================================================
    DRAW WINNERS
 ========================================================= */
@@ -1497,6 +1600,8 @@ async function draw() {
     render();
 
     try {
+
+        // Select actual winners before animation
         const available = [...eligiblePool];
         const selected = [];
 
@@ -1522,33 +1627,106 @@ async function draw() {
             }
         }
 
-        const spins = prize.duration ? prize.duration : (batchCount > 12 ? 8 : 18);
-
+        // Draw each winner one by one
         for (let i = 0; i < selected.length; i++) {
+
             if (currentSession !== drawSessionId) {
                 throw new Error('Draw session changed');
             }
 
-            const currentEligiblePool = getEligiblePool();
-
-            if (currentEligiblePool.length === 0) {
-                throw new Error('No eligible participants remain');
-            }
-
-            for (let k = 0; k < spins; k++) {
-                const rollingIndex = rand(
-                    currentEligiblePool.length
-                );
-
-                $('reel').textContent = full(
-                    currentEligiblePool[rollingIndex]
-                );
-
-                await wait(45);
-            }
-
             const winner = normalizeCode(selected[i]);
 
+            const targetSlotIndex =
+                S.won[prizeIndex].length -
+                getDisplayBatchStart(
+                    prize,
+                    S.won[prizeIndex].length
+                );
+
+            // HOUSE / LUCKY: gradual slowdown
+            if (DRAW_ANIMATION[prize.id]) {
+
+                await animateWinner(
+                    prize,
+                    winner,
+                    currentSession,
+                    targetSlotIndex
+                );
+
+            } else {
+
+                // Original animation for other prizes
+                const spins =
+                    batchCount > 12 ? 8 : 18;
+
+                let spinningCardElement = null;
+
+                if (prize.slots[targetSlotIndex]) {
+
+                    const [x, y, width, height, fontSize] =
+                        prize.slots[targetSlotIndex];
+
+                    spinningCardElement =
+                        document.createElement('div');
+
+                    spinningCardElement.className =
+                        'a red card';
+
+                    place(
+                        spinningCardElement,
+                        x,
+                        y,
+                        width,
+                        height
+                    );
+
+                    spinningCardElement.style.fontSize =
+                        fontSize + 'px';
+
+                    $('cards').appendChild(
+                        spinningCardElement
+                    );
+                }
+
+                for (let k = 0; k < spins; k++) {
+
+                    if (currentSession !== drawSessionId) {
+                        throw new Error('Draw session changed');
+                    }
+
+                    const currentEligiblePool =
+                        getEligiblePool();
+
+                    if (currentEligiblePool.length === 0) {
+                        throw new Error(
+                            'No eligible participants remain'
+                        );
+                    }
+
+                    const randomCode =
+                        currentEligiblePool[
+                            rand(currentEligiblePool.length)
+                        ];
+
+                    $('reel').textContent =
+                        full(randomCode);
+
+                    if (spinningCardElement) {
+                        spinningCardElement.textContent =
+                            randomCode.replace('FS27-', '');
+                    }
+
+                    await wait(45);
+                }
+
+                if (spinningCardElement) {
+                    spinningCardElement.remove();
+                }
+
+                $('reel').textContent = full(winner);
+            }
+
+            // Validate winner before saving
             if (!isEligibleWinner(winner)) {
                 throw new Error(
                     'Winner is no longer eligible: ' + winner
@@ -1561,9 +1739,11 @@ async function draw() {
                 );
             }
 
+            // Save actual winner
             S.won[prizeIndex].push(winner);
 
             if (!save()) {
+
                 S.won[prizeIndex].pop();
 
                 throw new Error(
@@ -1571,10 +1751,11 @@ async function draw() {
                 );
             }
 
-            const displayBatchStart = getDisplayBatchStart(
-                prize,
-                S.won[prizeIndex].length
-            );
+            const displayBatchStart =
+                getDisplayBatchStart(
+                    prize,
+                    S.won[prizeIndex].length
+                );
 
             const visibleIndex =
                 S.won[prizeIndex].length -
@@ -1603,6 +1784,7 @@ async function draw() {
         }
 
     } catch (error) {
+
         console.error('Draw error:', error);
 
         say(
@@ -1610,6 +1792,7 @@ async function draw() {
         );
 
     } finally {
+
         busy = false;
 
         render();
@@ -1636,7 +1819,6 @@ $('refreshPool').onclick = () => {
 
 /* =========================================================
    UNIVERSAL FULLSCREEN MANAGER
-   Chrome / Safari / Android / iOS
 ========================================================= */
 
 const FullscreenManager = (() => {
@@ -1707,7 +1889,6 @@ const FullscreenManager = (() => {
 
     async function enter() {
 
-        // iPhone/iPad browser limitation
         if (isIOS && !isStandalone()) {
             showIOSInstructions();
             return false;
@@ -1847,17 +2028,14 @@ const FullscreenManager = (() => {
 
 })();
 
-/* Initialize fullscreen manager */
 FullscreenManager.initialize();
 
-/* Fullscreen button */
 $('full').onclick = () => {
     FullscreenManager.toggle();
 };
 
 /* =========================================================
    CLEAR CURRENT CATEGORY
-   Only HOUSE and LUCKY
 ========================================================= */
 
 $('clear').onclick = () => {
@@ -1919,6 +2097,7 @@ $('reset').onclick = () => {
 ========================================================= */
 
 $('excel').onclick = () => {
+
     if (!window.XLSX) {
         say('កំពុងផ្ទុកកម្មវិធី Excel សូមព្យាយាមម្តងទៀត');
         return;
@@ -2031,6 +2210,7 @@ $('excel').onclick = () => {
 ========================================================= */
 
 document.addEventListener('keydown', event => {
+
     const key = event.key.toLowerCase();
 
     if (
@@ -2056,10 +2236,12 @@ document.addEventListener('keydown', event => {
     }
 
     if (event.key >= '1' && event.key <= '8') {
+
         event.preventDefault();
         show(Number(event.key) - 1);
 
     } else if (key === '0' || key === 'h') {
+
         event.preventDefault();
         $('homeLink').click();
 
@@ -2067,6 +2249,7 @@ document.addEventListener('keydown', event => {
         event.code === 'Space' ||
         event.key === 'Enter'
     ) {
+
         if (
             cur >= 0 &&
             !$('menu').classList.contains('open')
@@ -2081,14 +2264,17 @@ document.addEventListener('keydown', event => {
         }
 
     } else if (key === 'm') {
+
         event.preventDefault();
         $('menuBtn').click();
 
     } else if (key === 'f') {
+
         event.preventDefault();
         $('full').click();
 
     } else if (key === 'e') {
+
         event.preventDefault();
         $('excel').click();
 
@@ -2096,6 +2282,7 @@ document.addEventListener('keydown', event => {
         event.key === 'Delete' ||
         event.key === 'Backspace'
     ) {
+
         event.preventDefault();
 
         if (event.shiftKey) {
@@ -2111,6 +2298,7 @@ document.addEventListener('keydown', event => {
 ========================================================= */
 
 function fit() {
+
     const scale = Math.min(
         window.innerWidth / 1920,
         window.innerHeight / 1080
